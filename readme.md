@@ -1,4 +1,4 @@
-# Ozz PHP Framework — Official Documentation
+# Ozz PHP Framework - Documentation
 
 This repository contains the official documentation for the **Ozz PHP Framework**, a lightweight, fast, and flexible PHP micro-framework built for modern web development.
 
