@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Configuration · Ozz CMS</title>
+  <meta name="description" content="Configure Ozz CMS schemas, languages, media settings and schema resolution.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/docs.css">
+  <script>try{const t=localStorage.getItem('ozz-doc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-page="cms/configuration" data-root="../">
+<div id="docs-app"></div>
+<template id="page-content">
+  <h1>Configuration</h1>
+  <p class="page-lead">
+    CMS configuration lives in <code>cms/cms-config.php</code>. It registers schemas,
+    defines languages and media limits, and can override framework configuration for the
+    admin and frontend.
+  </p>
+
+  <h2>Environment settings</h2>
+  <p>
+    The CMS is switched on from <code>env.ini</code>:
+  </p>
+  <pre><code class="language-ini">[app]
+ENABLE_CMS = true
+ADMIN_PATH = '/admin'</code></pre>
+  <table>
+    <thead>
+      <tr><th>Key</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>ENABLE_CMS</code></td><td>Loads <code>cms/cms-route.php</code>, enables CMS views and exposes CMS fields in the form builder.</td></tr>
+      <tr><td><code>ADMIN_PATH</code></td><td>Base URL for every admin route and generated link.</td></tr>
+      <tr><td><code>CACHE_CMS_CONFIG</code></td><td>Set in <code>app/config.php</code>. Caches the compiled schemas as a PHP file.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>cms-config.php</h2>
+  <p>
+    The generated configuration returns six keys:
+  </p>
+  <pre><code class="language-php">&lt;?php
+// cms/cms-config.php
+
+return [
+  'post_types' =&gt; register_schema('post-types'),
+  'blocks'     =&gt; register_schema('blocks'),
+  'forms'      =&gt; register_schema('forms'),
+
+  'languages' =&gt; [
+    'en' =&gt; 'English',
+    'fr' =&gt; 'French',
+    'ru' =&gt; 'Russian',
+  ],
+
+  'media' =&gt; [
+    'pagination_items_per_page' =&gt; 49,
+    'validation' =&gt; ['20M', 'jpg|png|jpeg|svg|webp|mp4|mp3|ogg|pdf'],
+  ],
+
+  'CONFIG' =&gt; [
+    'SANITIZE_SVG' =&gt; false,
+    'SANITIZE_SVG_ALLOWED_ELEMENTS' =&gt; [],
+  ],
+];</code></pre>
+
+  <table>
+    <thead>
+      <tr><th>Key</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>post_types</code></td><td>Map of post type slug to schema. Normally produced by <code>register_schema('post-types')</code>.</td></tr>
+      <tr><td><code>blocks</code></td><td>List of block schemas. Normally produced by <code>register_schema('blocks')</code>.</td></tr>
+      <tr><td><code>forms</code></td><td>Map of form name to schema. Normally produced by <code>register_schema('forms')</code>.</td></tr>
+      <tr><td><code>languages</code></td><td>Language code to label. English is always merged in.</td></tr>
+      <tr><td><code>media</code></td><td>Media library pagination and upload validation.</td></tr>
+      <tr><td><code>CONFIG</code></td><td>Values merged over the framework <code>CONFIG</code> as <code>CMS_CONFIG</code>.</td></tr>
+      <tr><td><code>user_meta</code></td><td>Optional custom user fields passed to the CMS data array.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Schemas</h2>
+  <p>
+    <code>register_schema()</code> reads every <code>.json</code> file in a schema folder
+    and returns it as a PHP array:
+  </p>
+  <pre><code class="language-php">register_schema('post-types'); // cms/schema/post-types/*.json
+register_schema('blocks');     // cms/schema/blocks/*.json
+register_schema('forms');      // cms/schema/forms/*.json</code></pre>
+  <ul>
+    <li>Post types and forms are keyed by file name, without the extension.</li>
+    <li>Blocks are returned as a list because a block's <code>name</code> is inside the JSON.</li>
+    <li>Invalid JSON throws an exception that names the file.</li>
+    <li>The compiled result is cached in a static variable for the rest of the request.</li>
+  </ul>
+
+  <h2>Dynamic schema values</h2>
+  <p>
+    Schema strings can be resolved at load time. This is useful for labels that come from
+    configuration, reusable field definitions or callbacks.
+  </p>
+  <table>
+    <thead>
+      <tr><th>Syntax</th><th>Result</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>@var:key</code></td><td>Value of <code>$GLOBALS['schema_vars']['key']</code>, or <code>null</code>.</td></tr>
+      <tr><td><code>@fn:function_name</code></td><td>A closure that calls the named function when invoked.</td></tr>
+      <tr><td><code>ClassName::method</code></td><td>A callable array for a static method.</td></tr>
+      <tr><td><code>ClassName@method</code></td><td>An instance callable marker, resolved to <code>new ClassName</code> and the method when used as a form callback.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    Resolution is recursive, so it works inside nested field arrays:
+  </p>
+  <pre><code class="language-json">{
+  "label": "@var:site_label",
+  "callback": "App\\Support\\FormHandlers::contact"
+}</code></pre>
+  <pre><code class="language-php">// Set variables before cms-config.php is loaded
+$GLOBALS['schema_vars']['site_label'] = 'Acme Content';
+
+// Resolve a value manually
+$value = resolve_schema('@var:site_label');</code></pre>
+
+  <div class="callout callout--warn">
+    <p>
+      <strong>Do not resolve user input.</strong> Schema resolution can call functions and
+      instantiate classes. Only use it with schema files and configuration you control.
+    </p>
+  </div>
+
+  <h2>Languages</h2>
+  <p>
+    Add a language to the <code>languages</code> array to expose it in the admin switcher.
+    English is always present. The current language is stored in the session and used by
+    <code>get_post()</code>, <code>get_posts()</code>, taxonomy terms and the admin.
+  </p>
+  <pre><code class="language-php">'languages' =&gt; [
+  'en' =&gt; 'English',
+  'de' =&gt; 'German',
+  'ar' =&gt; 'Arabic',
+],</code></pre>
+  <p>
+    A post is one row per language. The admin creates a translation by opening an existing
+    post in another language; the shared <code>post_id</code> ties translations together.
+    See <a href="post-types.html">Post Types</a>.
+  </p>
+
+  <h2>Media settings</h2>
+  <p>
+    The media array controls the library and uploads:
+  </p>
+  <pre><code class="language-php">'media' =&gt; [
+  'pagination_items_per_page' =&gt; 30,
+  'validation' =&gt; ['20M', 'jpg|png|jpeg|svg|webp|mp4|mp3|ogg|pdf|json'],
+],</code></pre>
+  <p>
+    <code>validation</code> is a two-item array: maximum size and a pipe-separated list of
+    allowed extensions. Admin uploads are converted to WebP by default. See
+    <a href="media.html">Media Library</a>.
+  </p>
+
+  <h2>Configuration overrides</h2>
+  <p>
+    Values under <code>CONFIG</code> are merged over the framework configuration and made
+    available as <code>CMS_CONFIG</code>. Use this for CMS-specific behaviour such as SVG
+    sanitisation:
+  </p>
+  <pre><code class="language-php">'CONFIG' =&gt; [
+  'SANITIZE_SVG' =&gt; true,
+  'SANITIZE_SVG_ALLOWED_ELEMENTS' =&gt; ['svg', 'path', 'g', 'circle', 'rect'],
+],</code></pre>
+
+  <h2>Caching</h2>
+  <p>
+    With <code>CACHE_CMS_CONFIG</code> enabled, the compiled schemas are stored in
+    <code>storage/cache/cms/cache.config.php</code> and loaded on later requests. Editing
+    a schema or <code>cms-config.php</code> is not detected automatically. Delete the cache
+    file after changes:
+  </p>
+  <pre><code class="language-bash">rm -f storage/cache/cms/cache.config.php</code></pre>
+  <p>
+    Keep caching off while developing. See
+    <a href="../framework/caching.html">Caching</a> for the page cache and deployment
+    guidance.
+  </p>
+
+  <h2>What not to edit</h2>
+  <p>
+    Everything under <code>vendor/ozz/core</code> is framework code. The CMS copies its
+    files into <code>cms/</code> and <code>app/</code> so you can edit them there. When a
+    new Ozz version is installed, review your generated files against the new defaults
+    rather than editing the vendor copy.
+  </p>
+</template>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

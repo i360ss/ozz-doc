@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Caching · Ozz Framework</title>
+  <meta name="description" content="Full-page caching, cache exclusions and CMS configuration caching in Ozz.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/docs.css">
+  <script>try{const t=localStorage.getItem('ozz-doc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-page="framework/caching" data-root="../">
+<div id="docs-app"></div>
+<template id="page-content">
+  <h1>Caching</h1>
+  <p class="page-lead">
+    Ozz can cache complete HTML responses to disk. A cached page is returned before the
+    application boots, which makes it a very fast path for public, anonymous content.
+    The CMS also has an optional compiled-configuration cache.
+  </p>
+
+  <h2>Enable page caching</h2>
+  <pre><code class="language-php">// app/config.php
+return [
+  'PAGE_CACHE_LIFETIME' =&gt; 300,
+];</code></pre>
+  <p>
+    The value is a lifetime in seconds. <code>false</code> or <code>0</code> disables
+    the page cache. When enabled, Ozz writes successful HTML responses to
+    <code>storage/cache/page</code> and serves them until they expire.
+  </p>
+
+  <h2>What is cached</h2>
+  <table>
+    <thead>
+      <tr><th>Condition</th><th>Cached?</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>GET</code> request</td><td>Yes, unless the path is excluded.</td></tr>
+      <tr><td><code>POST</code>, <code>PUT</code>, <code>PATCH</code>, <code>DELETE</code></td><td>No.</td></tr>
+      <tr><td>Response with an HTTP error status</td><td>No.</td></tr>
+      <tr><td>Response with a non-HTML content type</td><td>No.</td></tr>
+      <tr><td>Path matching <code>PREVENT_PAGE_CACHE</code></td><td>No.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    The cache key is the request URI, including the query string. Two visitors asking
+    for the same URL share one file.
+  </p>
+
+  <h2>Exclude pages</h2>
+  <p>
+    Auth and admin pages are excluded by default:
+  </p>
+  <pre><code class="language-php">'PREVENT_PAGE_CACHE' =&gt; [
+  'login',
+  'logout',
+  'sign-up',
+  'forgot-password',
+  'reset-password',
+  'verify-account',
+  'verify-email',
+  'admin',
+  'admin/*',
+],</code></pre>
+  <p>
+    Patterns are matched against the path without leading or trailing slashes. A
+    <code>*</code> matches any number of characters, so <code>account/*</code> excludes
+    every page below <code>/account</code>.
+  </p>
+
+  <div class="callout callout--warn">
+    <p>
+      <strong>Never cache personalized pages.</strong> The cache is shared by all
+      visitors. Do not cache pages that show a username, a cart, a CSRF token, flash
+      messages or anything derived from the session. When in doubt, exclude the path.
+    </p>
+  </div>
+
+  <h2>Purge the cache</h2>
+  <pre><code class="language-php">purge_cache('page');</code></pre>
+  <p>
+    This deletes every file in <code>storage/cache/page</code>. Call it after deploying
+    a release or after publishing content that appears on cached pages. You can also
+    clear the directory during deployment:
+  </p>
+  <pre><code class="language-bash">rm -f storage/cache/page/*
+rm -f storage/cache/cms/cache.config.php</code></pre>
+
+  <h2>Cache class</h2>
+  <p>
+    The low-level API is available when you need to cache a fragment yourself:
+  </p>
+  <pre><code class="language-php">use Ozz\Core\Cache;
+
+$cache = new Cache;
+
+// Store the current page response
+$cache-&gt;store('page', $html);
+
+// Read it back (false when missing or expired)
+$html = $cache-&gt;get('page');
+
+// Delete all page cache files
+$cache-&gt;purge('page');</code></pre>
+  <p>
+    The page store respects the same method and exclusion rules as the automatic cache.
+    A manual <code>store('page', ...)</code> from a POST request does nothing.
+  </p>
+
+  <h2>CMS configuration cache</h2>
+  <p>
+    JSON schemas are compiled on every request by default. In production, enable the
+    CMS config cache:
+  </p>
+  <pre><code class="language-php">// app/config.php
+return [
+  'CACHE_CMS_CONFIG' =&gt; true,
+];</code></pre>
+  <p>
+    Ozz then writes <code>storage/cache/cms/cache.config.php</code> the first time the
+    CMS is used and loads it on later requests. The cache includes post types, blocks,
+    forms, languages and media settings.
+  </p>
+  <p>
+    Schema changes are not detected automatically. Delete the cache file after editing
+    anything in <code>cms/schema</code> or <code>cms/cms-config.php</code>:
+  </p>
+  <pre><code class="language-bash">rm -f storage/cache/cms/cache.config.php</code></pre>
+
+  <div class="callout callout--tip">
+    <p>
+      <strong>Enable caching last.</strong> Build and test with caching off. Then turn on
+      the page cache for public routes and the CMS config cache for production, and
+      verify that forms, login and the admin still bypass the cache.
+    </p>
+  </div>
+
+  <h2>Storage permissions</h2>
+  <p>
+    The web server user must be able to write to <code>storage/cache</code>. If the
+    directory is not writable, caching silently fails and pages are rendered normally.
+  </p>
+
+  <h2>Next steps</h2>
+  <ul>
+    <li><a href="configuration.html">Configuration and paths</a>.</li>
+    <li><a href="deployment.html">Production deployment</a>.</li>
+    <li><a href="../cms/configuration.html">CMS schema cache</a>.</li>
+  </ul>
+</template>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Media Library · Ozz CMS</title>
+  <meta name="description" content="Upload, organize and render media with the Ozz CMS media library and picker field.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/docs.css">
+  <script>try{const t=localStorage.getItem('ozz-doc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-page="cms/media" data-root="../">
+<div id="docs-app"></div>
+<template id="page-content">
+  <h1>Media Library</h1>
+  <p class="page-lead">
+    The media library manages files under <code>public_html/uploads</code>. It is
+    filesystem-based: folders are directories, files are files, and editors select them
+    through a picker field that stores the chosen file metadata as JSON.
+  </p>
+
+  <h2>Open the library</h2>
+  <p>
+    Go to <strong>Media</strong> in the admin sidebar. The library supports:
+  </p>
+  <ul>
+    <li>browsing folders and subfolders;</li>
+    <li>creating folders and empty files;</li>
+    <li>uploading files into the current folder;</li>
+    <li>searching the current directory by name;</li>
+    <li>deleting files and folders;</li>
+    <li>pagination for large directories.</li>
+  </ul>
+  <p>
+    The folder tree and item list come from the filesystem, so changes made over SSH or by
+    deployment appear without a database sync.
+  </p>
+
+  <h2>Storage</h2>
+  <table>
+    <thead>
+      <tr><th>Path</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>public_html/uploads/</code></td><td>Physical upload directory. Must be writable.</td></tr>
+      <tr><td><code>uploads/...</code></td><td>Public URL prefix used by <code>asset()</code>.</td></tr>
+      <tr><td><code>cms/cms-config.php</code></td><td>Media validation and pagination settings.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    There is no media table. A media field stores a JSON snapshot of the selected file,
+    including its <code>url</code>. That keeps content portable, but it also means renaming
+    or deleting a file does not update posts that already reference it.
+  </p>
+
+  <h2>Media settings</h2>
+  <pre><code class="language-php">'media' =&gt; [
+  'pagination_items_per_page' =&gt; 30,
+  'validation' =&gt; ['20M', 'jpg|png|jpeg|svg|webp|mp4|mp3|ogg|pdf|json'],
+],</code></pre>
+  <table>
+    <thead>
+      <tr><th>Key</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>pagination_items_per_page</code></td><td>Number of items per media page.</td></tr>
+      <tr><td><code>validation</code></td><td>Two-item array: maximum file size and allowed extensions separated by <code>|</code>.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    Admin uploads are converted to WebP by default. Files uploaded through your own
+    <code>File::upload()</code> calls use the settings you pass, not the media library
+    defaults. See <a href="../framework/files.html">File Uploads</a>.
+  </p>
+
+  <h2>Add a media field</h2>
+  <pre><code class="language-json">{
+  "name": "cover",
+  "type": "media",
+  "label": "Cover Image",
+  "button_label": "Choose cover"
+}</code></pre>
+  <p>
+    In the editor, the field becomes a button that opens the media picker. The selected
+    value is stored in the field. Use <code>multiple</code> for a gallery:
+  </p>
+  <pre><code class="language-json">{
+  "name": "gallery",
+  "type": "media",
+  "label": "Gallery",
+  "multiple": true,
+  "button_label": "Add images"
+}</code></pre>
+
+  <h2>Render media</h2>
+  <p>
+    <code>asset()</code> understands the JSON value produced by the picker:
+  </p>
+  <pre><code class="language-php">$post = get_post('about');
+$cover = $post['content']['cover'] ?? null;
+
+if ($cover) {
+  ?&gt;
+  &lt;img src="&lt;?= esc_url(asset($cover)) ?&gt;" alt=""&gt;
+  &lt;?php
+}</code></pre>
+  <p>
+    For a single item, <code>asset()</code> returns the URL. For multiple items it returns
+    the first URL by default; pass <code>false</code> as the second argument to get an
+    array:
+  </p>
+  <pre><code class="language-php">$urls = asset($post['content']['gallery'], false);
+
+foreach ($urls as $url) {
+  echo '&lt;img src="' . esc_url($url) . '" alt=""&gt;';
+}</code></pre>
+  <p>
+    The helper also accepts a plain URL string. If the file exists under
+    <code>public_html</code>, it appends a version query based on the file's modification
+    time for cache busting.
+  </p>
+
+  <h2>Media in blocks</h2>
+  <p>
+    Block schemas use the same field type. The value is available as a normal component
+    variable:
+  </p>
+  <pre><code class="language-php">&lt;?php if (!empty($image)) : ?&gt;
+  &lt;img src="&lt;?= esc_url(asset($image)) ?&gt;" alt="&lt;?= esc_attr($title ?? '') ?&gt;"&gt;
+&lt;?php endif; ?&gt;</code></pre>
+
+  <h2>Rich text media</h2>
+  <p>
+    The rich-text editor can insert images, video embeds and media links directly. Those
+    URLs are stored inside the HTML field, not as a separate media field. Treat rich text
+    as trusted editor content and sanitise it at render time if your editors are not fully
+    trusted.
+  </p>
+
+  <h2>SVG safety</h2>
+  <p>
+    SVG files can contain scripts. The CMS exposes SVG sanitisation through
+    <code>CMS_CONFIG</code>:
+  </p>
+  <pre><code class="language-php">'CONFIG' =&gt; [
+  'SANITIZE_SVG' =&gt; true,
+  'SANITIZE_SVG_ALLOWED_ELEMENTS' =&gt; ['svg', 'path', 'g', 'circle', 'rect'],
+],</code></pre>
+  <p>
+    Enable sanitisation if editors can upload SVGs. Restrict the allowed elements to what
+    your design actually needs.
+  </p>
+
+  <div class="callout callout--warn">
+    <p>
+      <strong>Back up uploads with the database.</strong> Post content stores file URLs,
+      but the files themselves are on disk. A database-only backup will restore references
+      to files that no longer exist.
+    </p>
+  </div>
+
+  <h2>Next steps</h2>
+  <ul>
+    <li><a href="post-types.html">Use media fields in a post type.</a></li>
+    <li><a href="blocks.html">Use media in a block component.</a></li>
+    <li><a href="../framework/files.html">Review upload settings and image processing.</a></li>
+  </ul>
+</template>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

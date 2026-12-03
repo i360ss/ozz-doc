@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Forms · Ozz Framework</title>
+  <meta name="description" content="Build forms from arrays with the Ozz form builder, including groups, repeaters and validation.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/docs.css">
+  <script>try{const t=localStorage.getItem('ozz-doc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-page="framework/forms" data-root="../">
+<div id="docs-app"></div>
+<template id="page-content">
+  <h1>Forms</h1>
+  <p class="page-lead">
+    The form builder turns a plain PHP array into accessible HTML. It handles field
+    rendering, CSRF tokens, values, validation errors, field groups and repeaters, so
+    the same definition can power a contact form or a full CMS editor.
+  </p>
+
+  <h2>Build a form</h2>
+  <pre><code class="language-php">$form = [
+  'action' =&gt; '/contact',
+  'method' =&gt; 'post',
+  'class'  =&gt; 'contact-form',
+  'fields' =&gt; [
+    ['name' =&gt; 'name',    'type' =&gt; 'text',  'label' =&gt; 'Name',    'validate' =&gt; 'req'],
+    ['name' =&gt; 'email',   'type' =&gt; 'email', 'label' =&gt; 'Email',   'validate' =&gt; 'req | email'],
+    ['name' =&gt; 'message', 'type' =&gt; 'textarea', 'label' =&gt; 'Message', 'validate' =&gt; 'req | min:20'],
+    ['name' =&gt; 'submit',  'type' =&gt; 'submit', 'value' =&gt; 'Send'],
+  ],
+];
+
+echo create_form($form);</code></pre>
+  <p>
+    <code>create_form()</code> wraps <code>Form::create()</code>. The builder adds a
+    hidden CSRF field and closes the form automatically.
+  </p>
+
+  <h2>Form arguments</h2>
+  <table>
+    <thead>
+      <tr><th>Key</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>action</code></td><td>Form target URL. Defaults to <code>/</code>.</td></tr>
+      <tr><td><code>method</code></td><td><code>get</code> or <code>post</code>. Defaults to <code>get</code>.</td></tr>
+      <tr><td><code>name</code>, <code>id</code>, <code>class</code></td><td>Attributes on the <code>&lt;form&gt;</code> element.</td></tr>
+      <tr><td><code>enctype</code></td><td>Use <code>multipart/form-data</code> for file uploads.</td></tr>
+      <tr><td><code>attr</code></td><td>Associative array of extra form attributes.</td></tr>
+      <tr><td><code>csrf</code></td><td>Set to <code>false</code> to omit the hidden CSRF field.</td></tr>
+      <tr><td><code>field_options</code></td><td>Default wrapper, classes and label classes for every field.</td></tr>
+      <tr><td><code>fields</code></td><td>Array of field definitions.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Field arguments</h2>
+  <table>
+    <thead>
+      <tr><th>Key</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>name</code></td><td>Input name. Required.</td></tr>
+      <tr><td><code>type</code></td><td>Input, tag, option or custom field type.</td></tr>
+      <tr><td><code>label</code></td><td>Visible label. A required field receives a <code>*</code> marker when <code>validate</code> contains <code>req</code>.</td></tr>
+      <tr><td><code>value</code></td><td>Default value.</td></tr>
+      <tr><td><code>validate</code></td><td>Validation rules, also used to add the required marker.</td></tr>
+      <tr><td><code>options</code></td><td>Options for select, radio, checkbox and datalist fields.</td></tr>
+      <tr><td><code>optgroup</code></td><td>Grouped options for a select.</td></tr>
+      <tr><td><code>note</code></td><td>Small helper text under the label.</td></tr>
+      <tr><td><code>wrapper</code></td><td>HTML wrapper with a <code>##</code> placeholder for the field. Set to <code>false</code> to skip it.</td></tr>
+      <tr><td><code>wrapper_class</code></td><td>Extra class on the wrapper.</td></tr>
+      <tr><td><code>input_wrapper</code></td><td>HTML wrapper around the input only.</td></tr>
+      <tr><td><code>before</code>, <code>after</code>, <code>html</code></td><td>Raw markup around or after the field.</td></tr>
+      <tr><td><code>field_error_wrapper</code></td><td>Wrapper for this field's error message, with <code>##</code>.</td></tr>
+      <tr><td><code>repeat</code></td><td>Set to <code>true</code> for a single-value repeater.</td></tr>
+      <tr><td><code>max_repeat</code></td><td>Maximum number of repeated items.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Field types</h2>
+  <p>
+    Native input types: <code>text</code>, <code>password</code>, <code>email</code>,
+    <code>url</code>, <code>tel</code>, <code>number</code>, <code>search</code>,
+    <code>date</code>, <code>datetime-local</code>, <code>month</code>, <code>week</code>,
+    <code>time</code>, <code>color</code>, <code>range</code>, <code>file</code>,
+    <code>image</code>, <code>hidden</code>, <code>radio</code>, <code>checkbox</code>,
+    <code>submit</code> and <code>reset</code>.
+  </p>
+  <p>
+    Tag types: <code>textarea</code>, <code>button</code>, <code>progress</code> and
+    <code>meter</code>. Option types: <code>select</code> and <code>datalist</code>.
+  </p>
+  <p>
+    Custom types: <code>rich-text</code>, <code>link</code> and <code>filter</code>.
+    In a CMS-enabled app, <code>media</code>/<code>files</code> become media-picker
+    fields and <code>multi-select</code> becomes a multi-select control.
+  </p>
+
+  <h2>Options and selections</h2>
+  <pre><code class="language-php">[
+  'name'    =&gt; 'role',
+  'type'    =&gt; 'select',
+  'label'   =&gt; 'Role',
+  'options' =&gt; ['admin' =&gt; 'Administrator', 'editor' =&gt; 'Editor'],
+  'selected' =&gt; 'editor',
+]</code></pre>
+  <p>
+    For radio and checkbox fields the option key becomes the submitted value. A
+    checkbox group is posted as an array and can be validated as a list.
+  </p>
+
+  <h2>Groups</h2>
+  <p>
+    A <code>group</code> renders a fieldset and nests its children. Group values are
+    submitted as <code>group[field]</code>.
+  </p>
+  <pre><code class="language-php">[
+  'name'   =&gt; 'address',
+  'type'   =&gt; 'group',
+  'label'  =&gt; 'Address',
+  'fields' =&gt; [
+    ['name' =&gt; 'street', 'type' =&gt; 'text', 'label' =&gt; 'Street'],
+    ['name' =&gt; 'city',   'type' =&gt; 'text', 'label' =&gt; 'City'],
+    ['name' =&gt; 'zip',    'type' =&gt; 'text', 'label' =&gt; 'ZIP'],
+  ],
+]</code></pre>
+  <p>
+    Pass values with the same nested shape:
+  </p>
+  <pre><code class="language-php">echo create_form($form, [
+  'address' =&gt; [
+    'street' =&gt; '12 Main Street',
+    'city'   =&gt; 'Springfield',
+    'zip'    =&gt; '12345',
+  ],
+]);</code></pre>
+
+  <h2>Repeaters</h2>
+  <p>
+    A repeater repeats a set of fields. The submitted value is an array, one entry per
+    repeated block. Repeater field names are flattened with a double underscore while
+    in transit and can be normalized with <code>normalize_form_data()</code>.
+  </p>
+  <pre><code class="language-php">[
+  'name'         =&gt; 'links',
+  'type'         =&gt; 'repeater',
+  'label'        =&gt; 'Links',
+  'repeat_label' =&gt; '+ Add link',
+  'max_repeat'   =&gt; 5,
+  'fields'       =&gt; [
+    ['name' =&gt; 'label', 'type' =&gt; 'text', 'label' =&gt; 'Label'],
+    ['name' =&gt; 'url',   'type' =&gt; 'url',  'label' =&gt; 'URL'],
+  ],
+]</code></pre>
+  <pre><code class="language-php">$data = normalize_form_data($request-&gt;input());
+
+foreach ($data['links'] as $link) {
+  // ['label' =&gt; 'Docs', 'url' =&gt; 'https://example.com']
+}</code></pre>
+  <p>
+    <code>repeat</code> on a normal field creates a single-value repeater, useful for
+    a list of tags or email addresses. Load the form JavaScript when you use repeaters:
+  </p>
+  <pre><code class="language-php">echo Form::end(['load_js' =&gt; true]);</code></pre>
+
+  <h2>Values and repopulation</h2>
+  <p>
+    Pass an associative array as the second argument. Keys match field names.
+  </p>
+  <pre><code class="language-php">$values = has_flash('form_data') ? get_flash('form_data') : [];
+echo create_form($form, $values);</code></pre>
+  <p>
+    After a failed validation, store the input in the flash bag and redirect back:
+  </p>
+  <pre><code class="language-php">$result = Validate::check($request-&gt;input(), [
+  'name'  =&gt; 'req | max:150',
+  'email' =&gt; 'req | email',
+]);
+
+if (!$result-&gt;pass) {
+  set_flash('form_data', $request-&gt;input());
+  return back();
+}</code></pre>
+
+  <h2>Errors</h2>
+  <p>
+    A field whose name exists in the error bag receives an <code>error</code> class and
+    its message is printed under the input. The default markup is a
+    <code>span.field-error</code>.
+  </p>
+  <pre><code class="language-php">[
+  'name'                =&gt; 'email',
+  'type'                =&gt; 'email',
+  'label'               =&gt; 'Email',
+  'validate'            =&gt; 'req | email',
+  'field_error_wrapper' =&gt; '&lt;span class="field-error"&gt;##&lt;/span&gt;',
+]</code></pre>
+  <p>
+    Use <code>has_error()</code>, <code>get_error()</code> and <code>show_errors()</code>
+    for messages that are not tied to a generated field.
+  </p>
+
+  <h2>Global field options</h2>
+  <pre><code class="language-php">$form = [
+  'fields' =&gt; [ /* ... */ ],
+  'field_options' =&gt; [
+    'wrapper'     =&gt; '&lt;div class="field"&gt;##&lt;/div&gt;',
+    'class'       =&gt; 'input',
+    'label_class' =&gt; 'label',
+  ],
+];</code></pre>
+  <p>
+    Per-field <code>wrapper</code>, <code>class</code> and <code>label_class</code>
+    values are merged with these defaults.
+  </p>
+
+  <h2>Individual helpers</h2>
+  <p>
+    When you need full control, start and end the form yourself or render one input:
+  </p>
+  <pre><code class="language-php">echo start_form(['action' =&gt; '/search', 'method' =&gt; 'get']);
+echo Form::text(['name' =&gt; 'q', 'label' =&gt; 'Search']);
+echo Form::submit(['value' =&gt; 'Go']);
+echo end_form();</code></pre>
+  <table>
+    <thead>
+      <tr><th>Helper</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>create_form($args, $values)</code></td><td>Render a complete form.</td></tr>
+      <tr><td><code>start_form($args)</code></td><td>Open a form and add CSRF.</td></tr>
+      <tr><td><code>end_form($args)</code></td><td>Close a form, optionally loading the repeater script.</td></tr>
+      <tr><td><code>form_create_fields($args, $values)</code></td><td>Render fields without a form wrapper.</td></tr>
+      <tr><td><code>normalize_form_data($data)</code></td><td>Convert flattened group and repeater keys to nested arrays.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout callout--tip">
+    <p>
+      <strong>Forms are not validation.</strong> The builder only renders inputs and
+      errors. Always run <code>Validate::check()</code> on the server, then store
+      validated data.
+    </p>
+  </div>
+
+  <h2>Next steps</h2>
+  <ul>
+    <li><a href="validation.html">Validation rules</a>.</li>
+    <li><a href="errors.html">Errors and repopulation</a>.</li>
+    <li><a href="files.html">File upload fields</a>.</li>
+    <li><a href="../cms/forms.html">CMS forms and entries</a>.</li>
+  </ul>
+</template>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

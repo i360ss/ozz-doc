@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Migrations · Ozz Framework</title>
+  <meta name="description" content="Create and update database tables with Ozz migrations and the Schema builder.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/docs.css">
+  <script>try{const t=localStorage.getItem('ozz-doc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-page="framework/migrations" data-root="../">
+<div id="docs-app"></div>
+<template id="page-content">
+  <h1>Migrations</h1>
+  <p class="page-lead">
+    Migrations are PHP classes in <code>database/migration</code> that describe tables
+    with a compact schema array. The CLI generates the SQL, runs every <code>up()</code>
+    method and records what it created.
+  </p>
+
+  <h2>Create a migration</h2>
+  <pre><code class="language-bash">php ozz c:migration Post</code></pre>
+  <p>
+    This creates <code>database/migration/mg_20261203120000_Post.php</code> with a
+    starter table:
+  </p>
+  <pre><code class="language-php">&lt;?php
+use Ozz\Core\system\migration\Schema;
+
+class Post
+{
+  public function up()
+  {
+    Schema::createTable('post', [
+      'id'        =&gt; ['int', 'ai', 'primary'],
+      'name'      =&gt; ['str:150'],
+      'email'     =&gt; ['str:150', 'unique'],
+      'password'  =&gt; ['txt'],
+      'status'    =&gt; ['bool'],
+      'timestamp' =&gt; ['datetime'],
+    ]);
+  }
+
+  public function down()
+  {
+    Schema::dropTable('post');
+  }
+}</code></pre>
+  <p>
+    The class name is the migration name with its first letter capitalized. The file
+    prefix contains the timestamp and is used to order migrations.
+  </p>
+
+  <h2>Update an existing table</h2>
+  <pre><code class="language-bash">php ozz u:migration Post</code></pre>
+  <p>
+    Update migrations are named <code>Update_Post</code> and use the alter methods:
+  </p>
+  <pre><code class="language-php">class Update_Post
+{
+  public function up()
+  {
+    Schema::addColumns('post', [
+      'summary' =&gt; ['str:255'],
+      'views'   =&gt; ['int', 'default:0'],
+    ]);
+
+    Schema::updateColumns('post', [
+      'name' =&gt; ['str:200', 'nn'],
+    ]);
+
+    Schema::dropColumns('post', [
+      'old_field',
+    ]);
+  }
+}</code></pre>
+  <table>
+    <thead>
+      <tr><th>Method</th><th>Result</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>createTable($table, $columns)</code></td><td><code>CREATE TABLE IF NOT EXISTS</code>.</td></tr>
+      <tr><td><code>dropTable($table)</code></td><td><code>DROP TABLE IF EXISTS</code> when the migration is cleared.</td></tr>
+      <tr><td><code>addColumns($table, $columns)</code></td><td><code>ALTER TABLE ... ADD COLUMN</code>.</td></tr>
+      <tr><td><code>updateColumns($table, $columns)</code></td><td><code>ALTER TABLE ... MODIFY COLUMN</code>.</td></tr>
+      <tr><td><code>dropColumns($table, $names)</code></td><td><code>ALTER TABLE ... DROP COLUMN</code>.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Column syntax</h2>
+  <p>
+    Each column is an array. The first entry is the type, and the remaining entries are
+    modifiers or constraints:
+  </p>
+  <pre><code class="language-php">'id'        =&gt; ['bigint', 'ai', 'primary'],
+'email'     =&gt; ['str:150', 'unique', 'nn'],
+'body'      =&gt; ['bigtxt', 'nn'],
+'price'     =&gt; ['decimal:10,2', 'default:0'],
+'status'    =&gt; ['str:20', 'default:draft', 'nn'],
+'created'   =&gt; ['timestamp', 'default:CURRENT_TIMESTAMP'],</code></pre>
+
+  <h3>Types</h3>
+  <table>
+    <thead>
+      <tr><th>Type</th><th>SQL</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>int</code>, <code>bigint</code>, <code>smallint</code>, <code>tinyint</code>, <code>mediumint</code></td><td>Integer types.</td></tr>
+      <tr><td><code>str</code>, <code>string</code>, <code>varchar</code></td><td><code>VARCHAR</code>. <code>str:150</code> sets the length; the default is 255.</td></tr>
+      <tr><td><code>char</code></td><td><code>CHAR</code>.</td></tr>
+      <tr><td><code>txt</code>, <code>text</code></td><td><code>TEXT</code>.</td></tr>
+      <tr><td><code>tinytext</code>, <code>mediumtext</code>, <code>longtext</code>, <code>bigtxt</code></td><td>Text sizes.</td></tr>
+      <tr><td><code>blob</code>, <code>tinyblob</code>, <code>mediumblob</code>, <code>longblob</code></td><td>Binary sizes.</td></tr>
+      <tr><td><code>bool</code></td><td><code>BOOLEAN</code>.</td></tr>
+      <tr><td><code>float</code>, <code>double</code>, <code>real</code>, <code>decimal</code></td><td>Numeric types. Use <code>decimal:10,2</code> for precision.</td></tr>
+      <tr><td><code>date</code>, <code>datetime</code>, <code>timestamp</code>, <code>time</code>, <code>year</code></td><td>Date and time types.</td></tr>
+      <tr><td><code>enum</code>, <code>set</code></td><td>Enumeration types.</td></tr>
+      <tr><td><code>binary</code>, <code>varbinary</code></td><td>Binary strings.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Modifiers</h3>
+  <table>
+    <thead>
+      <tr><th>Modifier</th><th>SQL</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>ai</code></td><td><code>AUTO_INCREMENT</code>.</td></tr>
+      <tr><td><code>primary</code></td><td><code>PRIMARY KEY (column)</code>.</td></tr>
+      <tr><td><code>unique</code></td><td><code>UNIQUE</code>.</td></tr>
+      <tr><td><code>nn</code></td><td><code>NOT NULL</code>.</td></tr>
+      <tr><td><code>null</code></td><td><code>NULL</code>.</td></tr>
+      <tr><td><code>index</code></td><td><code>INDEX (column)</code>.</td></tr>
+      <tr><td><code>default:value</code></td><td><code>DEFAULT(value)</code>. Use <code>default:CURRENT_TIMESTAMP</code> for a timestamp default.</td></tr>
+      <tr><td><code>rename:new_name</code></td><td><code>RENAME COLUMN old TO new</code> in an update migration.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout callout--warn">
+    <p>
+      <strong>Migrations are additive.</strong> <code>migrate</code> runs every
+      <code>up()</code> method in filename order. It does not track which migrations
+      have already run, so a migration must be safe to execute again or you must run
+      individual files with <code>migrate:up</code>.
+    </p>
+  </div>
+
+  <h2>Run migrations</h2>
+  <pre><code class="language-bash"># Run every migration
+php ozz migrate
+
+# Run one migration by class name (without the prefix)
+php ozz migrate:up Post
+
+# Drop one table
+php ozz migrate:drop post
+
+# Run every down() and drop registered tables
+php ozz migrate:clear
+
+# Clear, then run everything again
+php ozz migrate:reset</code></pre>
+  <p>
+    <code>migrate:clear</code> calls each migration's <code>down()</code> method and
+    then drops every table registered with <code>Schema::dropTable()</code>. It removes
+    data, so use it only in development or with a verified backup.
+  </p>
+
+  <h2>Connections and SQL</h2>
+  <p>
+    Migrations use the <code>primary_db</code> MySQL connection and the table options
+    from configuration:
+  </p>
+  <pre><code class="language-php">'DB_DEFAULT_ENGINE'    =&gt; 'InnoDB',
+  'DB_DEFAULT_CHARSET'   =&gt; 'utf8mb4',
+  'DB_DEFAULT_COLLATION' =&gt; 'utf8mb4_unicode_520_ci',</code></pre>
+  <p>
+    The CLI refuses to run when <code>APP_ENV</code> is not <code>local</code>. On a
+    production host, run migrations from a trusted environment or temporarily set the
+    environment, then restore it.
+  </p>
+
+  <h2>Example: a complete table</h2>
+  <pre><code class="language-php">&lt;?php
+use Ozz\Core\system\migration\Schema;
+
+class Product
+{
+  public function up()
+  {
+    Schema::createTable('product', [
+      'id'          =&gt; ['bigint', 'ai', 'primary'],
+      'sku'         =&gt; ['str:64', 'unique', 'nn'],
+      'name'        =&gt; ['str:200', 'nn'],
+      'description' =&gt; ['txt'],
+      'price'       =&gt; ['decimal:10,2', 'nn', 'default:0'],
+      'stock'       =&gt; ['int', 'nn', 'default:0'],
+      'status'      =&gt; ['str:20', 'nn', 'default:draft'],
+      'created_at'  =&gt; ['int', 'nn'],
+      'updated_at'  =&gt; ['int', 'nn'],
+    ]);
+  }
+
+  public function down()
+  {
+    Schema::dropTable('product');
+  }
+}</code></pre>
+
+  <h2>Next steps</h2>
+  <ul>
+    <li><a href="database.html">Query the database</a>.</li>
+    <li><a href="models.html">Wrap tables in models</a>.</li>
+    <li><a href="cli.html">All CLI commands</a>.</li>
+  </ul>
+</template>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

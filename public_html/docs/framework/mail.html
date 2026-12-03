@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mail · Ozz Framework</title>
+  <meta name="description" content="Send HTML email with templates, SMTP, attachments and embedded images in Ozz.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/docs.css">
+  <script>try{const t=localStorage.getItem('ozz-doc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-page="framework/mail" data-root="../">
+<div id="docs-app"></div>
+<template id="page-content">
+  <h1>Mail</h1>
+  <p class="page-lead">
+    <code>Mail::send()</code> renders a phtml template from <code>app/mail</code>,
+    replaces <code>{{ placeholders }}</code> with your data, and sends the message with
+    PHPMailer over SMTP or the local mail transport.
+  </p>
+
+  <h2>Send a message</h2>
+  <pre><code class="language-php">use Ozz\Core\Mail;
+
+Mail::send([
+  'to'       =&gt; 'jane@example.com',
+  'subject'  =&gt; 'Your account is ready',
+  'template' =&gt; 'welcome',
+  'data'     =&gt; [
+    'name' =&gt; 'Jane',
+    'url'  =&gt; base_url().'login',
+  ],
+  'alt'      =&gt; 'Welcome to the app. Sign in at '.base_url().'login',
+]);</code></pre>
+  <p>
+    The template name may include or omit <code>.phtml</code>. The file is loaded from
+    <code>app/mail/</code>, so <code>welcome</code> resolves to
+    <code>app/mail/welcome.phtml</code>.
+  </p>
+
+  <h2>Options</h2>
+  <table>
+    <thead>
+      <tr><th>Key</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>to</code></td><td>A string, or an array of addresses. Use <code>['jane@example.com' =&gt; 'Jane']</code> to set a name.</td></tr>
+      <tr><td><code>subject</code></td><td>Subject line. Defaults to “New message from …”.</td></tr>
+      <tr><td><code>template</code></td><td>Template file in <code>app/mail</code>.</td></tr>
+      <tr><td><code>data</code></td><td>Associative array used for <code>{{ key }}</code> replacement.</td></tr>
+      <tr><td><code>alt</code></td><td>Plain-text alternative body.</td></tr>
+      <tr><td><code>from</code>, <code>from_name</code></td><td>Override the configured sender.</td></tr>
+      <tr><td><code>reply_to</code></td><td>Reply address, or an array of <code>name =&gt; email</code>.</td></tr>
+      <tr><td><code>cc</code>, <code>bcc</code></td><td>Arrays of additional recipients.</td></tr>
+      <tr><td><code>files</code></td><td>Array of file paths to attach.</td></tr>
+      <tr><td><code>img</code></td><td>Array of <code>cid =&gt; path</code> embedded images.</td></tr>
+      <tr><td><code>word_wrap</code></td><td>Line length. Defaults to <code>50</code>.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    <code>Mail::send()</code> returns <code>true</code> when the transport accepted the
+    message, and <code>false</code> on failure. It does not throw on delivery errors.
+  </p>
+
+  <h2>Create a template</h2>
+  <pre><code class="language-bash">php ozz c:email-template welcome</code></pre>
+  <p>
+    A template is plain HTML with double-brace placeholders. Values are inserted
+    directly, so escape user data before passing it in.
+  </p>
+  <pre><code class="language-html">&lt;!DOCTYPE html&gt;
+&lt;html&gt;
+  &lt;body style="font-family: system-ui, sans-serif; color: #1f2937;"&gt;
+    &lt;h1&gt;Welcome, {{ name }}&lt;/h1&gt;
+    &lt;p&gt;Your account is ready.&lt;/p&gt;
+    &lt;p&gt;&lt;a href="{{ url }}"&gt;Sign in&lt;/a&gt;&lt;/p&gt;
+    &lt;img src="cid:logo" alt="Logo" width="120"&gt;
+  &lt;/body&gt;
+&lt;/html&gt;</code></pre>
+  <pre><code class="language-php">Mail::send([
+  'to'       =&gt; 'jane@example.com',
+  'subject'  =&gt; 'Welcome',
+  'template' =&gt; 'welcome',
+  'data'     =&gt; [
+    'name' =&gt; esc('Jane &lt;Admin&gt;'),
+    'url'  =&gt; base_url().'login',
+  ],
+  'alt'      =&gt; 'Welcome. Sign in at '.base_url().'login',
+  'img'      =&gt; ['logo' =&gt; PUBLIC_DIR.'assets/logo.png'],
+]);</code></pre>
+  <p>
+    With <code>DEBUG</code> and <code>DEBUG_EMAIL</code> enabled, the rendered HTML is
+    echoed to the browser before sending. This is useful while designing a template.
+  </p>
+
+  <h2>SMTP configuration</h2>
+  <pre><code class="language-ini">[sMTP]
+MAIL_FROM_ADDRESS = 'no-reply@example.com'
+MAIL_FROM_NAME    = 'Example App'
+IS_SMTP           = true
+SMTP_HOST         = 'smtp.example.com'
+SMTP_PORT         = 587
+SECURE            = 'tls'
+SMTP_USERNAME     = 'no-reply@example.com'
+SMTP_PASSWORD     = 'secret'</code></pre>
+  <p>
+    Set <code>IS_SMTP = false</code> to use PHP's <code>mail()</code> transport. The
+    sender falls back to <code>MAIL_FROM_ADDRESS</code> and
+    <code>MAIL_FROM_NAME</code> unless <code>from</code> or <code>from_name</code> is
+    passed.
+  </p>
+
+  <div class="callout callout--tip">
+    <p>
+      <strong>Test with a real inbox.</strong> Local mail transports are often dropped
+      silently. Use a transactional SMTP provider in staging, and verify SPF, DKIM and
+      DMARC before sending from a production domain.
+    </p>
+  </div>
+
+  <h2>Send from a controller</h2>
+  <pre><code class="language-php">public function contact(Request $request)
+{
+  $result = Validate::check($request-&gt;input(), [
+    'name'    =&gt; 'req | max:150',
+    'email'   =&gt; 'req | email',
+    'message' =&gt; 'req | min:20',
+  ]);
+
+  if (!$result-&gt;pass) {
+    set_flash('form_data', $request-&gt;input());
+    return back();
+  }
+
+  $sent = Mail::send([
+    'to'       =&gt; env('sMTP', 'MAIL_FROM_ADDRESS'),
+    'reply_to' =&gt; $result-&gt;data['email'],
+    'subject'  =&gt; 'New contact message',
+    'template' =&gt; 'contact',
+    'data'     =&gt; [
+      'name'    =&gt; esc($result-&gt;data['name']),
+      'email'   =&gt; esc($result-&gt;data['email']),
+      'message' =&gt; nl2br(esc($result-&gt;data['message'])),
+    ],
+    'alt'      =&gt; $result-&gt;data['message'],
+  ]);
+
+  if (!$sent) {
+    set_error('error', 'The message could not be sent. Please try again.');
+    return back();
+  }
+
+  set_error('success', 'Thanks, your message was sent.');
+  return redirect('/contact');
+}</code></pre>
+
+  <h2>Auth emails</h2>
+  <p>
+    The auth scaffold ships templates for verification, password reset, login alerts
+    and email changes. Their names are listed in <code>AUTH_EMAIL_TEMPLATES</code> and
+    the files live in <code>app/mail</code>. Replace the copy and branding there rather
+    than editing the auth controller.
+  </p>
+
+  <h2>Next steps</h2>
+  <ul>
+    <li><a href="authentication.html">Authentication flows</a>.</li>
+    <li><a href="configuration.html">Environment configuration</a>.</li>
+    <li><a href="deployment.html">Production checklist</a>.</li>
+  </ul>
+</template>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

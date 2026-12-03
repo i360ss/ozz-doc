@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CSRF &amp; Security · Ozz Framework</title>
+  <meta name="description" content="CSRF tokens, output escaping, CSP and secure defaults in Ozz.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/docs.css">
+  <script>try{const t=localStorage.getItem('ozz-doc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-page="framework/security" data-root="../">
+<div id="docs-app"></div>
+<template id="page-content">
+  <h1>CSRF &amp; Security</h1>
+  <p class="page-lead">
+    Ozz applies CSRF protection to every non-GET route, starts sessions with strict
+    settings, and provides escaping helpers and a Content Security Policy hook. Security
+    still depends on how you validate, authorize, escape and deploy the application.
+  </p>
+
+  <h2>CSRF protection</h2>
+  <p>
+    Every <code>POST</code>, <code>PUT</code>, <code>PATCH</code> and
+    <code>DELETE</code> request must include a valid CSRF token. Missing or invalid tokens
+    receive a <code>403 Forbidden</code> response before the route runs.
+  </p>
+  <p>
+    Add the hidden field to a form:
+  </p>
+  <pre><code class="language-html">&lt;form method="post" action="/posts"&gt;
+  &lt;?= csrf_field() ?&gt;
+  &lt;input type="text" name="title"&gt;
+  &lt;button type="submit"&gt;Save&lt;/button&gt;
+&lt;/form&gt;</code></pre>
+
+  <p>
+    The form builder adds the field automatically. Use <code>csrf_token()</code> when you
+    need the raw token, for example in a JavaScript request:
+  </p>
+  <pre><code class="language-html">&lt;meta name="csrf-token" content="&lt;?= esc_attr(csrf_token()) ?&gt;"&gt;
+
+&lt;script nonce="&lt;?= csp_nonce() ?&gt;"&gt;
+  fetch('/api/posts', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+    },
+    body: JSON.stringify({ title: 'Hello' })
+  });
+&lt;/script&gt;</code></pre>
+  <p>
+    The token may be sent as <code>csrf</code>, <code>csrf_token</code>,
+    <code>X-CSRF-TOKEN</code> or <code>X-XSRF-TOKEN</code>. Tokens are compared with a
+    timing-safe comparison.
+  </p>
+
+  <div class="callout callout--warn">
+    <p>
+      <strong>Do not disable CSRF for browser forms.</strong> If you build a machine-to-
+      machine API, authenticate it with a token or signature and separate it from
+      cookie-based browser sessions.
+    </p>
+  </div>
+
+  <h2>Output escaping</h2>
+  <p>
+    Escape at the point of output. The helper to use depends on the context:
+  </p>
+  <table>
+    <thead>
+      <tr><th>Context</th><th>Helper</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>HTML text</td><td><code>esc($value)</code></td></tr>
+      <tr><td>HTML attribute</td><td><code>esc_attr($value)</code></td></tr>
+      <tr><td>URL</td><td><code>esc_url($url)</code></td></tr>
+      <tr><td>JavaScript string</td><td><code>esc_js($value)</code></td></tr>
+      <tr><td>CSS value</td><td><code>esc_css($value)</code></td></tr>
+      <tr><td>SVG markup</td><td><code>esc_svg($svg)</code></td></tr>
+    </tbody>
+  </table>
+  <pre><code class="language-html">&lt;h1&gt;&lt;?= esc($post['title']) ?&gt;&lt;/h1&gt;
+&lt;a href="&lt;?= esc_url($post['url']) ?&gt;"&gt;Open&lt;/a&gt;
+&lt;div data-id="&lt;?= esc_attr($post['id']) ?&gt;"&gt;&lt;/div&gt;</code></pre>
+  <p>
+    <code>esc_url()</code> allows <code>http</code>, <code>https</code>,
+    <code>mailto</code> and <code>ftp</code> by default, and rejects
+    <code>javascript:</code> URLs. Pass an allow-list to restrict protocols further.
+  </p>
+
+  <h2>Content Security Policy</h2>
+  <p>
+    Set <code>USE_CSP = true</code> in <code>env.ini</code> and edit
+    <code>csp.ini</code> to define the policy. Ozz adds a per-request nonce to
+    <code>script-src</code> and <code>style-src</code>.
+  </p>
+  <pre><code class="language-ini">default-src     = "'self'"
+script-src      = "'self'"
+style-src       = "'self' fonts.googleapis.com"
+img-src         = "'self' data:"
+font-src        = "'self' fonts.gstatic.com"
+form-action     = "'self'"
+frame-ancestors = "'self'"</code></pre>
+  <p>
+    Add the nonce to inline scripts and styles:
+  </p>
+  <pre><code class="language-html">&lt;script nonce="&lt;?= csp_nonce() ?&gt;"&gt;
+  console.log('Allowed by the CSP nonce');
+&lt;/script&gt;</code></pre>
+  <p>
+    The policy is a header, not a substitute for escaping. Start strict and add sources
+    only when a real integration requires them.
+  </p>
+
+  <h2>Security headers</h2>
+  <p>
+    Add headers globally with middleware:
+  </p>
+  <pre><code class="language-php">&lt;?php
+namespace App\middleware;
+
+use Ozz\Core\Request;
+use Ozz\Core\Response;
+
+class SecurityHeaders
+{
+  public function handle(Request $request, Response $response)
+  {
+    $response-&gt;setHeader('X-Content-Type-Options', 'nosniff');
+    $response-&gt;setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    $response-&gt;setHeader('X-Frame-Options', 'SAMEORIGIN');
+    $response-&gt;setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  }
+}</code></pre>
+
+  <h2>SQL injection</h2>
+  <p>
+    Use the query builder with arrays or bound parameters. Never concatenate request data
+    into SQL.
+  </p>
+  <pre><code class="language-php">// Safe: the value is bound
+$this-&gt;DB()-&gt;get('posts', '*', ['id' =&gt; $request-&gt;input('id')]);
+
+// Safe: named parameter
+$this-&gt;DB()-&gt;query(
+  'SELECT * FROM posts WHERE status = :status',
+  ['status' =&gt; 'published']
+);</code></pre>
+
+  <h2>Passwords</h2>
+  <p>
+    Auth hashes passwords with PHP's password API and verifies them with
+    <code>password_verify()</code>. Use <code>strong_password</code> validation for new
+    passwords and never store or log the plain value.
+  </p>
+  <pre><code class="language-php">$result = Validate::check($request-&gt;input(), [
+  'password' =&gt; 'req | strong_password',
+  'password_confirmation' =&gt; 'req | match:{password}',
+]);</code></pre>
+
+  <h2>Authorization</h2>
+  <p>
+    Authentication answers “who is this?”. Authorization answers “may this user do this?”.
+    Check ownership and roles in the controller or a policy-like method:
+  </p>
+  <pre><code class="language-php">$post = (new Post)-&gt;find($id);
+
+if ($post === null) {
+  return render_error_page(404);
+}
+
+if ($post['author'] !== auth_id() &amp;&amp; !is_role('admin')) {
+  return render_error_page(403, 'Forbidden');
+}</code></pre>
+
+  <h2>File uploads</h2>
+  <p>
+    Validate extension, MIME type and size before moving a file. Store uploads outside the
+    application source, and never trust the original filename. The
+    <a href="files.html">file upload</a> layer checks MIME types and can sanitize SVG.
+  </p>
+
+  <h2>Host and proxy trust</h2>
+  <p>
+    Ozz accepts requests only for hosts listed in <code>APP_URLS</code>. Add every host
+    and port you serve, including local development hosts. Forwarded IP headers are ignored
+    unless the request comes from a proxy you list explicitly:
+  </p>
+  <pre><code class="language-php">$ip = $request-&gt;ip(['10.0.0.10']);</code></pre>
+
+  <h2>Production checklist</h2>
+  <ul>
+    <li>Set <code>APP_ENV = 'production'</code> and <code>DEBUG = false</code>.</li>
+    <li>Serve only over HTTPS; keep secure and HTTP-only cookies enabled.</li>
+    <li>Use a strong <code>SESSION_SECRET_KEY</code> and rotate it with a plan.</li>
+    <li>Keep CSRF enabled for all browser forms.</li>
+    <li>Escape every dynamic value in views.</li>
+    <li>Validate and authorize every write.</li>
+    <li>Keep dependencies and PHP patched.</li>
+    <li>Do not expose <code>storage</code>, <code>app</code> or <code>vendor</code>.</li>
+  </ul>
+
+  <h2>Next steps</h2>
+  <ul>
+    <li><a href="sessions.html">Sessions and cookies</a>.</li>
+    <li><a href="validation.html">Validation</a>.</li>
+    <li><a href="deployment.html">Deployment</a>.</li>
+  </ul>
+</template>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

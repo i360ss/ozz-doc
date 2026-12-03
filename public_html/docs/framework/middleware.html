@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Middleware · Ozz Framework</title>
+  <meta name="description" content="Global and route middleware for cross-cutting request logic in Ozz.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/docs.css">
+  <script>try{const t=localStorage.getItem('ozz-doc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-page="framework/middleware" data-root="../">
+<div id="docs-app"></div>
+<template id="page-content">
+  <h1>Middleware</h1>
+  <p class="page-lead">
+    Middleware runs before a route handler and can inspect or modify the request, add
+    headers, redirect, or stop the request entirely. Ozz has two kinds: global middleware
+    that runs on every request, and named route middleware that runs only when a route
+    asks for it.
+  </p>
+
+  <h2>Create middleware</h2>
+  <pre><code class="language-bash">php ozz c:middleware EnsureJson</code></pre>
+  <p>
+    This creates <code>app/middleware/EnsureJson.php</code>:
+  </p>
+  <pre><code class="language-php">&lt;?php
+namespace App\middleware;
+
+use Ozz\Core\Request;
+use Ozz\Core\Response;
+
+class EnsureJson
+{
+  public function handle(Request $request, Response $response)
+  {
+    // ...
+  }
+}</code></pre>
+  <p>
+    The generated method has no parameters. Add <code>Request</code> and
+    <code>Response</code> parameters when you need them; Ozz passes both instances.
+  </p>
+
+  <h2>Register middleware</h2>
+  <p>
+    Open <code>app/RegisterMiddleware.php</code>. Global middleware goes in
+    <code>$auto_middleware</code>. Named middleware goes in
+    <code>$route_middleware</code> under the name used by routes.
+  </p>
+  <pre><code class="language-php">&lt;?php
+// Runs on every request
+$auto_middleware = [
+  App\middleware\SecurityHeaders::class,
+];
+
+// Runs when a route asks for the name
+$route_middleware = [
+  'auth' =&gt; App\middleware\AuthMiddleware::class,
+  'admin_access' =&gt; App\middleware\AdminAccessMiddleware::class,
+  'json' =&gt; App\middleware\EnsureJson::class,
+];</code></pre>
+
+  <h2>Use route middleware</h2>
+  <p>
+    Pass a middleware name as the last argument of a route. The position depends on the
+    HTTP method because the GET helpers place the layout before middleware.
+  </p>
+  <pre><code class="language-php">// get($route, $callback, $layout = null, $middlewares = null)
+Router::get('/account', [AccountController::class, 'index'], null, 'auth');
+
+// post($route, $callback, $middlewares = null, $layout = null)
+Router::post('/account', [AccountController::class, 'update'], 'auth');
+
+// Multiple middleware
+Router::get('/admin', [AdminController::class, 'index'], null, ['auth', 'admin_access']);</code></pre>
+
+  <p>
+    For a group, the middleware argument comes first:
+  </p>
+  <pre><code class="language-php">Router::getGroup(['auth'], 'dashboard', [
+  '/dashboard' =&gt; [DashboardController::class, 'index'],
+  '/dashboard/settings' =&gt; [DashboardController::class, 'settings'],
+]);</code></pre>
+
+  <h2>Global middleware</h2>
+  <p>
+    Global middleware runs before route matching. It is a good place for headers that
+    must exist on every response, including 404 pages:
+  </p>
+  <pre><code class="language-php">&lt;?php
+namespace App\middleware;
+
+use Ozz\Core\Request;
+use Ozz\Core\Response;
+
+class SecurityHeaders
+{
+  public function handle(Request $request, Response $response)
+  {
+    $response-&gt;setHeader('X-Content-Type-Options', 'nosniff');
+    $response-&gt;setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  }
+}</code></pre>
+  <p>
+    Do not put authentication in global middleware unless every route — including login
+    and public pages — should be protected. Use a named route middleware for that.
+  </p>
+
+  <h2>Blocking a request</h2>
+  <p>
+    There is no <code>next()</code> callback. The route runs after middleware returns. To
+    stop the request, redirect or render an error page; both end the request.
+  </p>
+  <pre><code class="language-php">public function handle(Request $request, Response $response)
+{
+  if (!is_logged_in()) {
+    return $response-&gt;redirect('/login?redirect=' . urlencode($request-&gt;path()));
+  }
+}</code></pre>
+  <p>
+    Returning a response object alone does not stop the router. Use
+    <code>redirect()</code>, <code>back()</code> or <code>render_error_page()</code>,
+    which send headers and exit.
+  </p>
+
+  <h2>Authentication middleware</h2>
+  <p>
+    <code>php ozz c:auth</code> generates <code>AuthMiddleware</code>. It redirects guests
+    away from protected pages and redirects logged-in users away from login and signup:
+  </p>
+  <pre><code class="language-php">$deniedPages = [
+  AUTH_PATHS['login'],
+  AUTH_PATHS['signup'],
+  AUTH_PATHS['forgot_password'],
+  AUTH_PATHS['reset_password'],
+];
+
+$loggedIn = Auth::isLoggedIn();
+$isDeniedPage = in_array($request-&gt;path(), $deniedPages);
+
+if ($loggedIn &amp;&amp; $isDeniedPage) {
+  return $response-&gt;redirect(Auth::getLandingPage());
+} elseif (!$loggedIn &amp;&amp; !$isDeniedPage) {
+  return $response-&gt;redirect('/login?redirect=' . $request-&gt;path());
+}</code></pre>
+
+  <h2>Admin access middleware</h2>
+  <p>
+    The CMS scaffolder creates <code>AdminAccessMiddleware</code>. It returns a 404 for
+    users who are not in the <code>admin</code> role, so the admin panel is not advertised
+    to other users:
+  </p>
+  <pre><code class="language-php">public function handle()
+{
+  if (!is_role('admin')) {
+    return render_error_page(404);
+  }
+}</code></pre>
+  <p>
+    The CMS routes reference <code>admin_access</code>. Uncomment its entry in
+    <code>app/RegisterMiddleware.php</code> after running <code>php ozz c:cms</code>, or
+    the route middleware lookup will fail.
+  </p>
+
+  <h2>Order and scope</h2>
+  <ul>
+    <li>Global middleware runs first, in the order listed in <code>$auto_middleware</code>.</li>
+    <li>Route middleware runs after a route matches, in the order given to the route.</li>
+    <li>Group middleware applies to every route in the group.</li>
+    <li>A route can combine its own middleware with the group's middleware.</li>
+    <li>Middleware is not run for routes that do not match; the 404 page is rendered first.</li>
+  </ul>
+
+  <div class="callout callout--tip">
+    <p>
+      <strong>Keep middleware small.</strong> A middleware should answer one question:
+      “may this request continue?” Put business logic in controllers or services, and use
+      middleware for authentication, authorization, headers, rate limits and request
+      normalization.
+    </p>
+  </div>
+
+  <h2>Next steps</h2>
+  <ul>
+    <li><a href="routing.html">Routing and route groups</a>.</li>
+    <li><a href="authentication.html">Authentication</a>.</li>
+    <li><a href="security.html">CSRF &amp; security</a>.</li>
+  </ul>
+</template>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

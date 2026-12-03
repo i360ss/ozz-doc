@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sessions &amp; Cookies · Ozz Framework</title>
+  <meta name="description" content="Session drivers, flash data and cookie helpers in Ozz.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/docs.css">
+  <script>try{const t=localStorage.getItem('ozz-doc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-page="framework/sessions" data-root="../">
+<div id="docs-app"></div>
+<template id="page-content">
+  <h1>Sessions &amp; Cookies</h1>
+  <p class="page-lead">
+    Ozz starts a session for every request and stores small pieces of state — the logged-in
+    user, flash messages, the current language and CSRF tokens — in it. Session storage and
+    cookie behavior are configured in <code>app/config.php</code>.
+  </p>
+
+  <h2>Session drivers</h2>
+  <table>
+    <thead>
+      <tr><th>Driver</th><th>Storage</th><th>Notes</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>native</code></td><td>PHP's default session handler</td><td>The default. Uses <code>session.save_path</code>.</td></tr>
+      <tr><td><code>file</code></td><td>Files in <code>storage/session</code></td><td>Encrypted and locked. Requires a 32+ character key or generates one on first use.</td></tr>
+      <tr><td><code>redis</code></td><td>Redis</td><td>Requires the <code>redis</code> PHP extension and Redis settings.</td></tr>
+      <tr><td><code>memcached</code></td><td>Memcached</td><td>Requires the <code>memcached</code> extension and server list.</td></tr>
+    </tbody>
+  </table>
+
+  <pre><code class="language-php">&lt;?php
+return [
+  'SESSION_DRIVER' =&gt; 'file',
+  'SESSION_SECRET_KEY' =&gt; 'a-long-random-secret-at-least-32-chars',
+  'SESSION_COOKIE_NAME' =&gt; 'ozz_ses_id',
+  'SESSION_LIFETIME' =&gt; 18000,
+
+  // Redis
+  'SESSION_REDIS_HOST' =&gt; '127.0.0.1',
+  'SESSION_REDIS_PORT' =&gt; 6379,
+  'SESSION_REDIS_PASSWORD' =&gt; '',
+  'SESSION_REDIS_DB' =&gt; 0,
+
+  // Memcached
+  'SESSION_MEMCACHED_SERVERS' =&gt; '127.0.0.1:11211',
+];</code></pre>
+
+  <p>
+    The <code>file</code> driver stores an encryption key in
+    <code>storage/session/.session_key</code> when <code>SESSION_SECRET_KEY</code> is not
+    set. Keep that file private and out of version control.
+  </p>
+
+  <h2>Cookie settings</h2>
+  <pre><code class="language-php">&lt;?php
+return [
+  'COOKIE_LIFETIME' =&gt; 18000,
+  'COOKIE_PATH' =&gt; '/',
+  'COOKIE_DOMAIN' =&gt; '',
+  'COOKIE_SECURE' =&gt; true,
+  'COOKIE_HTTP_ONLY' =&gt; true,
+  'COOKIE_SAMESITE' =&gt; 'Strict', // Strict, Lax or None
+];</code></pre>
+  <p>
+    <code>COOKIE_SECURE</code> is <code>true</code> by default. Set it to
+    <code>false</code> only for local development over plain HTTP. In production, serve the
+    site over HTTPS and keep it <code>true</code>.
+  </p>
+
+  <h2>Read and write session values</h2>
+  <pre><code class="language-php">use Ozz\Core\Session;
+
+Session::set('theme', 'dark');
+$theme = Session::get('theme');
+$all   = Session::get();
+
+if (Session::has('theme')) {
+  // ...
+}
+
+Session::remove('theme');
+Session::clear();     // empty the session, keep it alive
+Session::destroy();   // remove data, file and cookie</code></pre>
+
+  <table>
+    <thead>
+      <tr><th>Method</th><th>Behavior</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>set($key, $value, $force = true)</code></td><td>Store a value. With <code>$force = false</code>, an existing value is kept.</td></tr>
+      <tr><td><code>get($key = null)</code></td><td>One value, or the whole session array.</td></tr>
+      <tr><td><code>has($key)</code></td><td>True when the key exists.</td></tr>
+      <tr><td><code>remove($key)</code></td><td>Remove one key or an array of keys.</td></tr>
+      <tr><td><code>setIfNot($key, $value)</code></td><td>Store only when the key is missing.</td></tr>
+      <tr><td><code>clear()</code></td><td>Empty the session without destroying it.</td></tr>
+      <tr><td><code>destroy()</code></td><td>Destroy the session and expire its cookie.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Flash data</h2>
+  <p>
+    Flash values are meant for the next request — a success message after a redirect, or
+    form data after a validation failure.
+  </p>
+  <pre><code class="language-php">set_flash('notice', 'Your changes were saved.');
+set_flash('form_data', $request-&gt;input());
+
+if (has_flash('notice')) {
+  echo esc(get_flash('notice'));
+}
+
+remove_flash('notice');
+clear_flash();</code></pre>
+
+  <p>
+    <code>flash($key)</code> returns the flash value, and <code>flash()</code> returns the
+    whole flash array. Flash values are stored under <code>__flash</code> in the session.
+  </p>
+
+  <div class="callout callout--tip">
+    <p>
+      <strong>Flash is not a queue.</strong> Use it for one-shot messages and form
+      repopulation. For anything that must survive several requests — a shopping cart, a
+      wizard — use the session or the database explicitly.
+    </p>
+  </div>
+
+  <h2>Cookies</h2>
+  <p>
+    Use <code>Ozz\Core\Cookie</code> for application cookies. It applies the configured
+    defaults and supports an options array.
+  </p>
+  <pre><code class="language-php">use Ozz\Core\Cookie;
+
+Cookie::set('theme', 'dark', [
+  'expires' =&gt; time() + 60 * 60 * 24 * 365,
+  'path' =&gt; '/',
+  'secure' =&gt; true,
+  'httponly' =&gt; true,
+  'samesite' =&gt; 'Lax',
+]);
+
+$theme = Cookie::get('theme');
+
+if (Cookie::has('theme')) {
+  // ...
+}
+
+Cookie::delete('theme');</code></pre>
+
+  <p>
+    Read cookies from the request when you do not need the helper:
+  </p>
+  <pre><code class="language-php">$theme = $request-&gt;cookie('theme');
+$all   = $request-&gt;cookies();</code></pre>
+
+  <h2>Session and auth</h2>
+  <p>
+    Authentication stores the logged-in user in the session. Do not duplicate the user
+    object in your own session keys; use the auth helpers:
+  </p>
+  <pre><code class="language-php">if (is_logged_in()) {
+  echo esc(auth_name());
+}</code></pre>
+  <p>
+    Logout clears the session, regenerates the session ID and refreshes the CSRF token.
+    Password changes can also revoke other sessions.
+  </p>
+
+  <h2>Security defaults</h2>
+  <ul>
+    <li>Strict session mode rejects unknown session IDs.</li>
+    <li>Session IDs are accepted only from cookies, never from URLs.</li>
+    <li>The session ID is regenerated periodically and after login.</li>
+    <li>Cookies are HTTP-only and SameSite by default.</li>
+    <li>CSRF tokens are refreshed with the session.</li>
+  </ul>
+
+  <h2>Next steps</h2>
+  <ul>
+    <li><a href="security.html">CSRF and security headers</a>.</li>
+    <li><a href="authentication.html">Authentication flows</a>.</li>
+    <li><a href="errors.html">Errors and flash messages</a>.</li>
+  </ul>
+</template>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

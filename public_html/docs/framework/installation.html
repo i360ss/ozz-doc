@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Installation · Ozz Framework</title>
+  <meta name="description" content="Create an Ozz project, configure the environment and boot the development server.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/docs.css">
+  <script>try{const t=localStorage.getItem('ozz-doc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-page="framework/installation" data-root="../">
+<div id="docs-app"></div>
+<template id="page-content">
+  <h1>Installation</h1>
+  <p class="page-lead">
+    Ozz is a Composer project. You can create a new application, or install the framework
+    into an existing codebase and point a web server at <code>public_html</code>.
+  </p>
+
+  <h2>Create a new project</h2>
+  <pre><code class="language-bash">composer create-project ozz/framework my-app
+cd my-app
+php ozz serve</code></pre>
+  <p>
+    The development server reads the host and port from <code>APP_URLS</code> in
+    <code>env.ini</code>. Open the URL it prints, usually
+    <code>http://127.0.0.1:4000</code>.
+  </p>
+
+  <div class="callout callout--tip">
+    <p>
+      <strong>No Composer package?</strong> Clone or download the project, run
+      <code>composer install</code> in the project root, then start the server with
+      <code>php ozz serve</code>.
+    </p>
+  </div>
+
+  <h2>Configure the environment</h2>
+  <p>
+    Open <code>env.ini</code> and set the application URL and database credentials. The
+    file is grouped into sections; the most important ones are <code>[app]</code>,
+    <code>[primary_db]</code> and <code>[sMTP]</code>.
+  </p>
+  <pre><code class="language-ini">[app]
+APP_NAME       = 'My App'
+APP_ENV        = 'local'
+APP_LANG       = 'en'
+APP_URLS       = '127.0.0.1:4000'
+DEBUG          = true
+SHOW_DEBUG_BAR = true
+ENABLE_CMS     = false
+PRIMARY_DB     = 'primary_db'
+
+[primary_db]
+DB_TYPE     = 'mysql'
+DB_HOST     = '127.0.0.1'
+DB_PORT     = 3306
+DB_USERNAME = 'root'
+DB_PASSWORD = ''
+DB_NAME     = 'my_app'
+DB_PREFIX   = ''
+DB_CHARSET  = 'utf8mb4'</code></pre>
+
+  <p>
+    <code>APP_URLS</code> is a space-separated allow-list of hosts. If you open the app
+    through a different hostname, add it or the framework will answer with
+    <em>Unauthorized Host Access</em>.
+  </p>
+
+  <h2>Create the database</h2>
+  <p>
+    Create an empty MySQL database and make sure the credentials in <code>env.ini</code>
+    can connect. Ozz does not create the database itself; it creates tables through
+    migrations.
+  </p>
+  <pre><code class="language-sql">CREATE DATABASE my_app
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;</code></pre>
+
+  <p>
+    If you prefer SQLite, set the connection type and database file instead:
+  </p>
+  <pre><code class="language-ini">[primary_db]
+DB_TYPE   = 'sqlite'
+DB_NAME   = 'database/sqlite/app.sqlite3'
+DB_PREFIX = ''</code></pre>
+
+  <h2>Run the first migration</h2>
+  <p>
+    Migrations live in <code>database/migration</code>. Run all pending migrations with:
+  </p>
+  <pre><code class="language-bash">php ozz migrate</code></pre>
+  <p>
+    A fresh project may not contain migrations yet. Create one with
+    <code>php ozz c:migration CreatePosts</code>, edit the generated file, then run
+    <code>php ozz migrate</code>. See <a href="migrations.html">Migrations</a> for the
+    schema syntax.
+  </p>
+
+  <h2>Optional: add authentication</h2>
+  <p>
+    The auth scaffolder creates a controller, middleware, routes, views, email templates
+    and three migrations:
+  </p>
+  <pre><code class="language-bash">php ozz c:auth</code></pre>
+  <p>
+    Review the generated files in <code>app/controller</code>, <code>app/middleware</code>,
+    <code>app/view/auth</code> and <code>app/mail</code>. The command appends the auth
+    routes to <code>app/Route.php</code>. See <a href="authentication.html">Authentication</a>.
+  </p>
+
+  <h2>Optional: add the CMS</h2>
+  <p>
+    Enable the CMS in <code>env.ini</code>, scaffold it, then uncomment the
+    <code>admin_access</code> middleware:
+  </p>
+  <pre><code class="language-ini">[app]
+ENABLE_CMS = true</code></pre>
+  <pre><code class="language-bash">php ozz c:cms</code></pre>
+  <p>
+    The command copies the CMS controller, schemas, views and admin assets, creates the
+    CMS migrations and runs them, and adds a frontend page view. It also creates
+    <code>app/middleware/AdminAccessMiddleware.php</code>; register it in
+    <code>app/RegisterMiddleware.php</code> by uncommenting the
+    <code>admin_access</code> entry.
+  </p>
+
+  <div class="callout callout--warn">
+    <p>
+      <strong>CMS admin access.</strong> The CMS routes already reference the
+      <code>admin_access</code> middleware. If you do not register it, the route
+      middleware lookup fails. Uncomment it before opening <code>/admin</code>.
+    </p>
+  </div>
+
+  <h2>Set permissions</h2>
+  <pre><code class="language-bash">mkdir -p storage/cache storage/log storage/session storage/system
+mkdir -p public_html/uploads
+chmod -R 775 storage public_html/uploads</code></pre>
+  <p>
+    In production the web server user should own or be able to write these directories.
+    Do not make the whole project writable.
+  </p>
+
+  <h2>Verify the install</h2>
+  <ol class="steps">
+    <li>
+      <strong>Open the welcome page</strong>
+      Visit <code>/</code>. You should see the Ozz starter page.
+    </li>
+    <li>
+      <strong>Check JSON output</strong>
+      Visit <code>/api</code>. The starter route returns a small JSON object.
+    </li>
+    <li>
+      <strong>Check the database</strong>
+      Run <code>php ozz migrate</code> again; it should report no new tables or simply
+      complete without errors.
+    </li>
+    <li>
+      <strong>Check writes</strong>
+      Log in or upload a file if you installed auth or the CMS. A permissions error here
+      usually points at <code>storage</code> or <code>public_html/uploads</code>.
+    </li>
+  </ol>
+
+  <h2>Common installation problems</h2>
+  <table>
+    <thead>
+      <tr><th>Symptom</th><th>Likely cause</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><em>Unauthorized Host Access</em></td><td>The host is not listed in <code>APP_URLS</code>. Add the exact host and port you use.</td></tr>
+      <tr><td>404 on every route except <code>/</code></td><td>URL rewriting is not enabled, or the document root is not <code>public_html</code>.</td></tr>
+      <tr><td>“PHP Extension missing”</td><td>Install the named extension and restart PHP-FPM or Apache.</td></tr>
+      <tr><td>Database connection error</td><td>Check <code>PRIMARY_DB</code>, the section name, and the credentials in <code>env.ini</code>.</td></tr>
+      <tr><td>Blank page with debug on</td><td>Check the PHP error log and <code>storage/log</code>. A missing view or layout is a common cause.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Next steps</h2>
+  <ul>
+    <li><a href="structure.html">Learn the project structure</a>.</li>
+    <li><a href="configuration.html">Understand configuration</a>.</li>
+    <li><a href="routing.html">Write your first route</a>.</li>
+  </ul>
+</template>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

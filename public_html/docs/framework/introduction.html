@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Introduction · Ozz Framework</title>
+  <meta name="description" content="What Ozz is, how a request flows through it, and the ideas behind the framework.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/docs.css">
+  <script>try{const t=localStorage.getItem('ozz-doc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-page="framework/introduction" data-root="../">
+<div id="docs-app"></div>
+<template id="page-content">
+  <h1>Introduction</h1>
+  <p class="page-lead">
+    Ozz is a small PHP micro framework with the pieces most applications need already
+    included: routing, views, authentication, forms, uploads, migrations and a
+    schema-driven CMS.
+  </p>
+
+  <h2>What Ozz is</h2>
+  <p>
+    Ozz is intentionally close to plain PHP. There is no container to configure, no
+    service provider list and no compiled application kernel. A request enters
+    <code>public_html/index.php</code>, the framework boots, your routes are loaded,
+    middleware runs and the matched route returns a view or a response.
+  </p>
+  <p>
+    You can use as much or as little of the framework as you like. A route can return
+    a rendered view, a JSON payload, a redirect or any string. Controllers are plain
+    classes and views are plain <code>.phtml</code> files.
+  </p>
+
+  <div class="callout callout--tip">
+    <p>
+      <strong>One codebase, two guides.</strong> The <a href="introduction.html">Framework</a>
+      guide covers the application layer. The <a href="../cms/introduction.html">CMS</a>
+      guide covers the optional content layer that is scaffolded with <code>php ozz c:cms</code>.
+    </p>
+  </div>
+
+  <h2>Design principles</h2>
+  <ul>
+    <li><strong>Small surface area.</strong> Learn a handful of classes and helpers and you can read the whole application.</li>
+    <li><strong>Convention over configuration.</strong> Views live in <code>app/view</code>, controllers in <code>app/controller</code>, migrations in <code>database/migration</code>.</li>
+    <li><strong>Plain PHP underneath.</strong> Views are PHTML, routes are closures or class methods, and the database layer is PDO.</li>
+    <li><strong>Safe defaults.</strong> Non-GET requests are CSRF-checked automatically and output helpers escape by default.</li>
+    <li><strong>Portable content.</strong> CMS content is stored as JSON, so it is easy to move, inspect and render anywhere.</li>
+  </ul>
+
+  <h2>How a request flows</h2>
+  <ol class="steps">
+    <li>
+      <strong>The web server forwards the request</strong>
+      Apache rewrites extensionless URLs to <code>public_html/index.php</code> (or to an existing
+      <code>.php</code>/<code>.html</code> file).
+    </li>
+    <li>
+      <strong>The application boots</strong>
+      <code>index.php</code> merges the default configuration with <code>app/config.php</code> and
+      loads <code>app/bootstrap.php</code>.
+    </li>
+    <li>
+      <strong>Cache and core services</strong>
+      A page cache hit can be returned immediately. Otherwise <code>AppInit</code> starts the
+      session, defines paths and constants, and checks the host and PHP extensions.
+    </li>
+    <li>
+      <strong>Routes are registered</strong>
+      <code>app/Route.php</code> is required. If the CMS is enabled, <code>cms/cms-route.php</code>
+      is loaded too.
+    </li>
+    <li>
+      <strong>Middleware runs</strong>
+      Global middleware from <code>app/RegisterMiddleware.php</code> executes before the router
+      resolves the request. Route middleware runs when a route matches.
+    </li>
+    <li>
+      <strong>The route is resolved</strong>
+      Ozz matches the method and path, validates URL parameters, and calls the route closure or
+      controller method with the request and response objects.
+    </li>
+    <li>
+      <strong>A response is sent</strong>
+      The view engine renders the layout and blocks, sets the content type and status, and
+      <code>Response::send()</code> writes the output.
+    </li>
+  </ol>
+
+  <h2>A minimal application</h2>
+  <p>
+    A complete page needs one route and one view. This example greets a visitor by name
+    and renders it inside the default layout.
+  </p>
+  <pre><code class="language-php">// app/Route.php
+use Ozz\Core\Router;
+use Ozz\Core\Request;
+
+Router::get('/hello/{name}', function (Request $request) {
+  return view('hello', [
+    'name' =&gt; $request-&gt;urlParam('name'),
+  ]);
+});</code></pre>
+
+  <pre><code class="language-html">&lt;!-- app/view/hello.phtml --&gt;
+{{ title = "Hello" }}
+
+{{ content }}
+&lt;h1&gt;Hello, &lt;?= esc($name) ?&gt;&lt;/h1&gt;
+{{ content-end }}</code></pre>
+
+  <p>
+    The <code>{{ content }}</code> block is inserted into the layout at
+    <code>{% content %}</code>. See <a href="views.html">Views &amp; Layouts</a> for the full
+    template syntax.
+  </p>
+
+  <h2>What is included</h2>
+  <div class="card-grid">
+    <a class="doc-card" href="routing.html">
+      <span class="card-kicker">Essentials</span>
+      <strong>Routing</strong>
+      <span>HTTP verbs, parameters, groups, domains and middleware.</span>
+    </a>
+    <a class="doc-card" href="views.html">
+      <span class="card-kicker">Essentials</span>
+      <strong>Views &amp; layouts</strong>
+      <span>PHTML templates, named blocks, escaping and components.</span>
+    </a>
+    <a class="doc-card" href="authentication.html">
+      <span class="card-kicker">Security</span>
+      <strong>Authentication</strong>
+      <span>Users, login, verification, password reset, roles and statuses.</span>
+    </a>
+    <a class="doc-card" href="database.html">
+      <span class="card-kicker">Data</span>
+      <strong>Database</strong>
+      <span>Medoo queries over PDO with MySQL and SQLite connections.</span>
+    </a>
+    <a class="doc-card" href="forms.html">
+      <span class="card-kicker">Features</span>
+      <strong>Forms</strong>
+      <span>Generate accessible forms from arrays, with groups and repeaters.</span>
+    </a>
+    <a class="doc-card" href="../cms/introduction.html">
+      <span class="card-kicker">CMS</span>
+      <strong>Content layer</strong>
+      <span>Post types, blocks, taxonomies, forms and a media library.</span>
+    </a>
+  </div>
+
+  <h2>Who it is for</h2>
+  <p>
+    Ozz suits small and medium sites, internal tools, prototypes and content-driven
+    projects where a full-stack framework would be more ceremony than value. It is a
+    good fit if you know PHP, like explicit code, and want a CMS you can shape with
+    your own components instead of fighting a page builder.
+  </p>
+
+  <h2>Next steps</h2>
+  <ul>
+    <li><a href="requirements.html">Check the requirements</a> before installing.</li>
+    <li><a href="installation.html">Install Ozz</a> and start the development server.</li>
+    <li><a href="structure.html">Tour the project structure</a> to learn where things live.</li>
+  </ul>
+</template>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Authentication · Ozz Framework</title>
+  <meta name="description" content="Users, login, registration, roles and account flows in Ozz.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/docs.css">
+  <script>try{const t=localStorage.getItem('ozz-doc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-page="framework/authentication" data-root="../">
+<div id="docs-app"></div>
+<template id="page-content">
+  <h1>Authentication</h1>
+  <p class="page-lead">
+    Ozz ships an authentication layer with users, roles, account status, login throttling,
+    password reset, email verification and account management. The
+    <code>c:auth</code> command generates the controller, routes, views, email templates,
+    middleware and migrations that connect it to your app.
+  </p>
+
+  <h2>Scaffold authentication</h2>
+  <pre><code class="language-bash">php ozz c:auth</code></pre>
+  <p>
+    The command creates or updates:
+  </p>
+  <table>
+    <thead>
+      <tr><th>Path</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>app/controller/AuthController.php</code></td><td>Register, login, verify, reset and update password.</td></tr>
+      <tr><td><code>app/middleware/AuthMiddleware.php</code></td><td>Guest and logged-in route protection.</td></tr>
+      <tr><td><code>app/view/auth/*.phtml</code></td><td>Login, signup, forgot password, reset password, verify and admin views.</td></tr>
+      <tr><td><code>app/mail/*.phtml</code></td><td>Verification, reset, login alert and password change emails.</td></tr>
+      <tr><td><code>database/migration</code></td><td>User, user meta and user log tables.</td></tr>
+      <tr><td><code>app/Route.php</code></td><td>Auth routes appended to the route file.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    The migrations run automatically. Review the generated files before deploying; the
+    views are starter markup, not a finished design.
+  </p>
+
+  <h2>Generated routes</h2>
+  <pre><code class="language-php">Router::get(AUTH_PATHS['verify_account'].'/{token}', [AuthController::class, 'verifyUserAccount']);
+Router::get(AUTH_PATHS['reset_password'].'/{token}', [AuthController::class, 'resetPassword']);
+Router::get(AUTH_PATHS['logout'], fn() =&gt; Auth::logout());
+
+Router::getGroup(['auth'], null, [
+  AUTH_PATHS['login']           =&gt; fn() =&gt; view('auth/login'),
+  AUTH_PATHS['signup']          =&gt; fn() =&gt; view('auth/sign-up'),
+  AUTH_PATHS['forgot_password'] =&gt; fn() =&gt; view('auth/forgot-password'),
+]);
+
+Router::postGroup(['auth'], [
+  AUTH_PATHS['login']           =&gt; [AuthController::class, 'loginUser'],
+  AUTH_PATHS['signup']          =&gt; [AuthController::class, 'registerUser'],
+  AUTH_PATHS['forgot_password'] =&gt; [AuthController::class, 'passwordResetRequest'],
+  AUTH_PATHS['reset_password']  =&gt; [AuthController::class, 'updateNewPassword'],
+]);</code></pre>
+  <p>
+    Default paths are <code>/login</code>, <code>/sign-up</code>,
+    <code>/logout</code>, <code>/forgot-password</code>, <code>/reset-password</code>,
+    <code>/verify-account</code> and <code>/verify-email</code>. Change them under
+    <code>AUTH_PATHS</code> in <code>app/config.php</code>.
+  </p>
+
+  <h2>Configuration</h2>
+  <p>
+    The important auth settings live in <code>app/config.php</code> and are merged over
+    the framework defaults:
+  </p>
+  <pre><code class="language-php">&lt;?php
+return [
+  'AUTH_USER_ROLES' =&gt; [
+    'admin' =&gt; ['landing_page' =&gt; '/admin'],
+    'editor' =&gt; ['landing_page' =&gt; '/dashboard'],
+  ],
+
+  'AUTH_USERS_TABLE' =&gt; 'user',
+  'AUTH_ALLOWED_FIELDS' =&gt; [
+    'user_id', 'username', 'first_name', 'last_name', 'email',
+    'password', 'role', 'status', 'avatar', 'activation_key',
+  ],
+
+  'AUTH_SEND_VERIFICATION_MAIL' =&gt; true,
+  'AUTH_ACTIVATE_AND_LOGIN_ONCE_SIGNUP' =&gt; false,
+  'AUTH_NEW_LOGIN_ALERT' =&gt; true,
+];</code></pre>
+
+  <p>
+    Core field names are configurable under <code>AUTH_CORE_FIELDS</code>. If you rename a
+    column, update the field map, the allowed fields and the generated migration together.
+  </p>
+
+  <h2>Register a user</h2>
+  <pre><code class="language-php">use Ozz\Core\Auth;
+
+$created = Auth::register([
+  'first_name' =&gt; 'Ada',
+  'last_name'  =&gt; 'Lovelace',
+  'email'      =&gt; 'ada@example.com',
+  'username'   =&gt; 'ada',
+  'password'   =&gt; $password,
+]);
+
+if (!$created) {
+  // Errors are available through show_errors()
+}</code></pre>
+  <p>
+    Pass <code>false</code> as the second argument to receive a status string instead of a
+    boolean:
+  </p>
+  <pre><code class="language-php">$status = Auth::register($data, false);
+
+// success, registration_failed, email_already_exist,
+// username_already_exist, error</code></pre>
+
+  <p>
+    New users default to the first configured role and the <code>pending</code> status.
+    With verification enabled, they receive a signed verification link and cannot log in
+    until the account is active.
+  </p>
+
+  <h2>Log in</h2>
+  <pre><code class="language-php">$status = Auth::login($email, $password);
+
+// success, invalid_username, invalid_password, unverified_account,
+// account_locked, account_locked_throttle, throttle_error</code></pre>
+  <p>
+    With the default <code>$return_status = true</code>, the method returns a status string
+    and leaves the redirect to you. Pass <code>false</code> to redirect to the role's
+    <code>landing_page</code> and exit. Pass an explicit redirect when the request
+    includes a safe return path:
+  </p>
+  <pre><code class="language-php">Auth::login($email, $password, false, [
+  'redirect_path' =&gt; $request-&gt;query('redirect'),
+]);</code></pre>
+
+  <div class="callout callout--warn">
+    <p>
+      <strong>Only redirect to local paths.</strong> A <code>redirect</code> query value
+      can be an open-redirect attempt. Accept paths that start with a single
+      <code>/</code>, or map known destinations instead of passing the value through.
+    </p>
+  </div>
+
+  <h2>Current user</h2>
+  <pre><code class="language-php">Auth::isLoggedIn();        // bool
+Auth::id();                // user id
+Auth::info();              // id, username, email, name, first_name,
+                           // last_name, status, role, avatar
+Auth::info('email');       // one value
+Auth::user();              // full row from the users table
+Auth::user('role');
+Auth::getUser($idOrEmail);</code></pre>
+  <p>
+    The same values are available as helpers:
+  </p>
+  <pre><code class="language-php">is_logged_in();
+auth_id();
+auth_name();
+auth_email();
+auth_info('role');
+is_role('admin');</code></pre>
+
+  <h2>Log out</h2>
+  <pre><code class="language-php">Auth::logout();          // redirect to /login
+Auth::logout('/goodbye');</code></pre>
+  <p>
+    Logout clears the session, regenerates the session ID and refreshes the CSRF token.
+  </p>
+
+  <h2>Roles and status</h2>
+  <pre><code class="language-php">Auth::roles();                 // configured role names
+Auth::isRole('editor');
+Auth::getRole();               // current role
+Auth::getRole($idOrEmail);
+Auth::isStatus('active');
+Auth::getLandingPage();        // current role landing page</code></pre>
+
+  <p>
+    Status values used by the auth flows are <code>pending</code>, <code>active</code>,
+    <code>locked</code> and <code>disable</code>. Manage them explicitly:
+  </p>
+  <pre><code class="language-php">Auth::activateAccount($idOrEmail);
+Auth::lockAccount($userId);
+Auth::disableAccount($idOrEmail);
+Auth::deleteAccount($idOrEmail);</code></pre>
+
+  <h2>Update profile and password</h2>
+  <pre><code class="language-php">Auth::update(['first_name' =&gt; 'Ada'], $userId);
+Auth::changePassword($userId, $newPassword);
+
+if (Auth::verifyPassword($currentPassword)) {
+  Auth::changePassword(Auth::id(), $newPassword);
+}</code></pre>
+  <p>
+    Password change revokes other sessions when
+    <code>AUTH_LOGOUT_ON_PASSWORD_CHANGE</code> is enabled, and can send an alert email.
+  </p>
+
+  <h2>Password reset</h2>
+  <pre><code class="language-php">Auth::passwordResetAttempt($email);
+Auth::validateResetToken($token);
+Auth::changePasswordByToken($token, $newPassword);</code></pre>
+  <p>
+    Reset links expire after <code>PASSWORD_RESET_LINK_LIFETIME</code> seconds. Attempts
+    are throttled by <code>AUTH_PASSWORD_RESET_THROTTLE</code>.
+  </p>
+
+  <h2>Email changes</h2>
+  <pre><code class="language-php">Auth::emailChangeRequest('new@example.com');
+Auth::verifyAndChangeEmail($token);
+Auth::changeEmail('new@example.com', $userId);</code></pre>
+
+  <h2>Protect routes</h2>
+  <p>
+    Register <code>auth</code> in <code>app/RegisterMiddleware.php</code> (the scaffolder
+    already adds the entry) and use it on routes or groups:
+  </p>
+  <pre><code class="language-php">Router::get('/account', [AccountController::class, 'index'], null, 'auth');
+Router::getGroup(['auth'], 'dashboard', [
+  '/dashboard' =&gt; [DashboardController::class, 'index'],
+]);</code></pre>
+
+  <h2>Users and logs</h2>
+  <p>
+    The default schema has three tables:
+  </p>
+  <table>
+    <thead>
+      <tr><th>Table</th><th>Contents</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>user</code></td><td>Identity, name, email, hashed password, role, status, activation key, avatar and timestamps.</td></tr>
+      <tr><td><code>user_meta</code></td><td>Key/value metadata attached to a user.</td></tr>
+      <tr><td><code>user_log</code></td><td>Login attempts, throttling and security events.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    <code>Auth::allUsers()</code> returns all users, optionally limited to selected
+    columns.
+  </p>
+
+  <div class="callout callout--tip">
+    <p>
+      <strong>Create the first admin.</strong> Sign up through the generated form, verify
+      the email, then make sure the account role is <code>admin</code>. With the default
+      configuration the first role is already <code>admin</code>; change the role in the
+      database or add a small admin-only command if your roles differ.
+    </p>
+  </div>
+
+  <h2>Next steps</h2>
+  <ul>
+    <li><a href="sessions.html">Sessions and cookies</a>.</li>
+    <li><a href="security.html">CSRF and security</a>.</li>
+    <li><a href="mail.html">Email templates</a>.</li>
+    <li><a href="../cms/admin.html">CMS admin access</a>.</li>
+  </ul>
+</template>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

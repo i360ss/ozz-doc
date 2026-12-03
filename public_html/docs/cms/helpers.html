@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Helpers · Ozz CMS</title>
+  <meta name="description" content="Reference for the Ozz CMS helper functions, parameters and return shapes.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/docs.css">
+  <script>try{const t=localStorage.getItem('ozz-doc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-page="cms/helpers" data-root="../">
+<div id="docs-app"></div>
+<template id="page-content">
+  <h1>Helpers</h1>
+  <p class="page-lead">
+    When <code>ENABLE_CMS</code> is true, Ozz loads a set of global CMS helpers. They are
+    thin wrappers around the CMS services, designed to be called from routes, controllers,
+    views and components.
+  </p>
+
+  <h2>Posts and pages</h2>
+
+  <div class="api-sig">
+    <span class="sig-fn">get_post</span>(<span class="sig-param">$post_id_or_slug</span>, <span class="sig-param">$where = []</span>, <span class="sig-param">$lang = null</span>) <span class="sig-return">: array|null</span>
+  </div>
+  <p>
+    Returns one published post by ID or slug. The result contains the post row, decoded
+    <code>content</code>, decoded and ordered <code>blocks</code>, a <code>terms</code>
+    map and an <code>author</code> array.
+  </p>
+  <pre><code class="language-php">$post = get_post('about');
+
+$post['title'];
+$post['slug'];
+$post['content']['meta_description'];
+$post['blocks'];
+$post['terms'];
+$post['author']['first_name'];</code></pre>
+
+  <div class="api-sig">
+    <span class="sig-fn">get_posts</span>(<span class="sig-param">$post_type = false</span>, <span class="sig-param">$params = []</span>, <span class="sig-param">$lang = null</span>) <span class="sig-return">: array</span>
+  </div>
+  <p>
+    Returns a filtered, paginated list. Pass <code>false</code> as the post type to query
+    every type.
+  </p>
+  <pre><code class="language-php">$result = get_posts('blog', [
+  'where' =&gt; [
+    'post_status' =&gt; 'published',
+  ],
+  'order' =&gt; ['published_at' =&gt; 'DESC'],
+  'pagination' =&gt; [
+    'items_per_page' =&gt; 10,
+    'page_number' =&gt; 1,
+  ],
+]);
+
+$result['posts'];
+$result['pagination'];
+$result['facets'];</code></pre>
+
+  <p>The return shape is:</p>
+  <pre><code class="language-php">[
+  'posts' =&gt; [
+    [
+      'id' =&gt; 12,
+      'post_id' =&gt; 1690000000,
+      'title' =&gt; 'Hello',
+      'post_type' =&gt; 'blog',
+      'slug' =&gt; 'hello',
+      'lang' =&gt; 'en',
+      'post_status' =&gt; 'published',
+      'content' =&gt; [ /* decoded custom fields */ ],
+      'blocks' =&gt; [ /* decoded blocks, ordered by i */ ],
+      // timestamps, author ID, etc.
+    ],
+  ],
+  'pagination' =&gt; [
+    'total_posts' =&gt; 42,
+    'posts_per_page' =&gt; 10,
+    'current_page' =&gt; 1,
+    'total_pages' =&gt; 5,
+  ],
+  'facets' =&gt; [ /* the taxonomy parameters you passed */ ],
+]</code></pre>
+
+  <h3>get_posts parameters</h3>
+  <table>
+    <thead>
+      <tr><th>Key</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>where</code></td><td>Column conditions. Values can be scalars or <code>['operator' =&gt; 'IN', 'value' =&gt; [...]]</code>. Non-core names are read from the JSON content.</td></tr>
+      <tr><td><code>where.*.operator</code></td><td><code>=</code>, <code>IN</code>, <code>NOT IN</code>, <code>BETWEEN</code>, <code>IS NULL</code>, <code>IS NOT NULL</code>, <code>LIKE</code>, <code>NOT LIKE</code>.</td></tr>
+      <tr><td><code>taxonomy.values</code></td><td>Map of taxonomy slug to term slugs or IDs. Prefix a term with <code>!</code> to exclude it.</td></tr>
+      <tr><td><code>taxonomy.operator</code></td><td><code>AND</code> or <code>OR</code> between taxonomy conditions.</td></tr>
+      <tr><td><code>search.query</code></td><td>Text to search for.</td></tr>
+      <tr><td><code>search.fields</code></td><td>Fields to search. Core columns or JSON content keys. Defaults to <code>title</code>.</td></tr>
+      <tr><td><code>search.operator</code></td><td><code>OR</code> (default) or <code>AND</code> between search fields.</td></tr>
+      <tr><td><code>order</code></td><td>Map of allowed column to <code>ASC</code> or <code>DESC</code>.</td></tr>
+      <tr><td><code>order_by_ids</code></td><td>Array of IDs to force a custom order.</td></tr>
+      <tr><td><code>pagination.items_per_page</code></td><td>Items per page. <code>-1</code> returns all rows. Alias: <code>posts_per_page</code>.</td></tr>
+      <tr><td><code>pagination.page_number</code></td><td>Current page. Aliases: <code>page</code>, <code>current_page</code>.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="api-sig">
+    <span class="sig-fn">get_all_posts_reference</span>(<span class="sig-param">$lang = null</span>) <span class="sig-return">: array</span>
+  </div>
+  <p>
+    Returns published posts with only <code>id</code>, <code>slug</code>, <code>title</code>
+    and <code>post_type</code>. Useful for link pickers and internal references.
+  </p>
+
+  <div class="api-sig">
+    <span class="sig-fn">get_cms_page</span>(<span class="sig-param">$post</span>, <span class="sig-param">$data = []</span>, <span class="sig-param">$view = 'cms-page'</span>) <span class="sig-return">: mixed</span>
+  </div>
+  <p>
+    Loads a post by slug or ID and renders a view. Missing posts render the framework
+    error page. The post is available as <code>$page</code>.
+  </p>
+  <pre><code class="language-php">return get_cms_page('about', ['team' =&gt; $team], 'pages/about');</code></pre>
+
+  <h2>Taxonomies</h2>
+
+  <div class="api-sig">
+    <span class="sig-fn">get_taxonomies</span>(<span class="sig-param">$slugs_or_ids = []</span>) <span class="sig-return">: array</span>
+  </div>
+  <p>
+    Returns taxonomies keyed by slug. Each item contains <code>id</code>,
+    <code>name</code>, <code>slug</code>, decoded <code>content</code> and a
+    <code>terms</code> array.
+  </p>
+  <pre><code class="language-php">$taxonomies = get_taxonomies(['category', 'tag']);
+
+foreach ($taxonomies as $slug =&gt; $taxonomy) {
+  foreach ($taxonomy['terms'] as $term) {
+    echo esc($term['name']);
+  }
+}</code></pre>
+
+  <div class="api-sig">
+    <span class="sig-fn">get_taxonomy</span>(<span class="sig-param">$id_or_slug</span>) <span class="sig-return">: array|null</span>
+  </div>
+  <p>
+    Returns one taxonomy with its terms. Decoded content fields are merged onto the top
+    level.
+  </p>
+
+  <div class="api-sig">
+    <span class="sig-fn">get_term</span>(<span class="sig-param">$slug_id_name</span>) <span class="sig-return">: array|null</span>
+  </div>
+  <p>
+    Returns a raw term row by slug, ID or name: <code>id</code>, <code>lang</code>,
+    <code>taxonomy_id</code>, <code>name</code>, <code>slug</code>.
+  </p>
+
+  <div class="api-sig">
+    <span class="sig-fn">get_post_terms</span>(<span class="sig-param">$post_id</span>) <span class="sig-return">: array</span>
+  </div>
+  <pre><code class="language-php">[
+  'category' =&gt; [
+    'id' =&gt; 1,
+    'slug' =&gt; 'category',
+    'name' =&gt; 'Categories',
+    'terms' =&gt; [
+      ['term_id' =&gt; 4, 'name' =&gt; 'News', 'slug' =&gt; 'news'],
+    ],
+  ],
+]</code></pre>
+
+  <h2>Forms and entries</h2>
+
+  <div class="api-sig">
+    <span class="sig-fn">get_form</span>(<span class="sig-param">$form</span>, <span class="sig-param">$values = []</span>) <span class="sig-return">: string|null</span>
+  </div>
+  <p>
+    Renders a CMS form by name or from an inline form array. Returns the HTML string, or
+    <code>null</code> when the form does not exist.
+  </p>
+  <pre><code class="language-php">echo get_form('contact-us');
+echo get_form('contact-us', ['email' =&gt; 'ada@example.com']);</code></pre>
+
+  <div class="api-sig">
+    <span class="sig-fn">get_entries</span>(<span class="sig-param">$form</span>, <span class="sig-param">$where = []</span>, <span class="sig-param">$options = []</span>) <span class="sig-return">: array</span>
+  </div>
+  <p>
+    Returns entries for a form. Each entry has its core columns, a decoded
+    <code>fields</code> array and a formatted <code>fields.created</code> value.
+  </p>
+  <pre><code class="language-php">$entries = get_entries('contact-us', ['status' =&gt; 1], [
+  'page' =&gt; 1,
+  'per_page' =&gt; 20,
+  'order_by' =&gt; 'created',
+  'order_dir' =&gt; 'DESC',
+]);</code></pre>
+
+  <div class="api-sig">
+    <span class="sig-fn">get_entry</span>(<span class="sig-param">$id</span>, <span class="sig-param">$where = []</span>) <span class="sig-return">: array|null</span>
+  </div>
+  <p>
+    Returns one entry with decoded fields and a <code>user</code> array when the entry has
+    a user ID, otherwise <code>user =&gt; false</code>.
+  </p>
+
+  <div class="api-sig">
+    <span class="sig-fn">create_entry</span>(<span class="sig-param">$form</span>, <span class="sig-param">$request</span>) <span class="sig-return">: mixed</span>
+  </div>
+  <p>
+    Validates and stores an entry, sets flash messages, then redirects back or returns the
+    configured callback result. It mirrors the public tracking endpoint.
+  </p>
+
+  <div class="api-sig">
+    <span class="sig-fn">update_entry</span>(<span class="sig-param">$form</span>, <span class="sig-param">$id</span>, <span class="sig-param">$request</span>, <span class="sig-param">$check_user = true</span>) <span class="sig-return">: mixed</span>
+  </div>
+  <p>
+    Updates an entry with the same validation and callback behaviour. When
+    <code>$check_user</code> is true, the entry must belong to the logged-in user.
+  </p>
+
+  <div class="api-sig">
+    <span class="sig-fn">delete_entry</span>(<span class="sig-param">$id</span>) <span class="sig-return">: bool</span>
+  </div>
+  <p>
+    Deletes one form entry and returns whether the delete succeeded.
+  </p>
+
+  <h2>Blocks and components</h2>
+
+  <div class="api-sig">
+    <span class="sig-fn">render_blocks</span>(<span class="sig-param">$blocks</span>, <span class="sig-param">$data = []</span>) <span class="sig-return">: void</span>
+  </div>
+  <p>
+    Echoes the component for each block. The block fields become component variables, and
+    <code>$data</code> is available as <code>$data</code>. The special
+    <code>call-component</code> block receives its fields as <code>$this_comp</code>.
+  </p>
+  <pre><code class="language-php">render_blocks($page['blocks'], ['page' =&gt; $page]);</code></pre>
+
+  <div class="api-sig">
+    <span class="sig-fn">get_all_components</span>() <span class="sig-return">: array</span>
+  </div>
+  <p>
+    Returns available components from <code>app/view/components</code> as a map of file
+    name to human-readable label.
+  </p>
+
+  <div class="api-sig">
+    <span class="sig-fn">component</span>(<span class="sig-param">$component</span>, <span class="sig-param">$args = null</span>, <span class="sig-param">$instance = 'app/'</span>) <span class="sig-return">: string|false</span>
+  </div>
+  <p>
+    Renders a component file. Use <code>'cms/'</code> as the instance to load from
+    <code>cms/view/components</code>. Returns the HTML, or <code>false</code> when the
+    component is missing outside debug mode.
+  </p>
+
+  <h2>Schemas</h2>
+
+  <div class="api-sig">
+    <span class="sig-fn">register_schema</span>(<span class="sig-param">$type</span>) <span class="sig-return">: array</span>
+  </div>
+  <p>
+    Reads and resolves every JSON file in <code>cms/schema/{type}</code>. Valid types are
+    <code>post-types</code>, <code>blocks</code> and <code>forms</code>. Results are cached
+    per request.
+  </p>
+
+  <div class="api-sig">
+    <span class="sig-fn">resolve_schema</span>(<span class="sig-param">$value</span>) <span class="sig-return">: mixed</span>
+  </div>
+  <p>
+    Recursively resolves <code>@var:key</code>, <code>@fn:function</code>,
+    <code>Class::method</code> and <code>Class@method</code> strings. Non-string values are
+    returned unchanged.
+  </p>
+
+  <h2>Common patterns</h2>
+  <p>
+    Load a post and its blocks in a controller:
+  </p>
+  <pre><code class="language-php">$post = get_post($slug);
+
+if (!$post) {
+  return render_error_page(404);
+}
+
+return view('page', ['page' =&gt; $post]);</code></pre>
+
+  <p>
+    Load a filtered list with taxonomy and search:
+  </p>
+  <pre><code class="language-php">$result = get_posts('blog', [
+  'taxonomy' =&gt; [
+    'values' =&gt; ['category' =&gt; ['news']],
+  ],
+  'search' =&gt; [
+    'query' =&gt; $request-&gt;query('q', ''),
+    'fields' =&gt; ['title', 'body'],
+  ],
+  'pagination' =&gt; [
+    'items_per_page' =&gt; 12,
+    'page_number' =&gt; (int) $request-&gt;query('page', 1),
+  ],
+]);</code></pre>
+
+  <p>
+    Render a form and show its success message:
+  </p>
+  <pre><code class="language-php">&lt;?php if (has_error('success')) : ?&gt;
+  &lt;p class="success"&gt;&lt;?= show_error('success') ?&gt;&lt;/p&gt;
+&lt;?php endif; ?&gt;
+
+&lt;?= get_form('contact-us') ?&gt;</code></pre>
+
+  <div class="callout callout--tip">
+    <p>
+      <strong>Helpers use the current language.</strong> Pass an explicit language as the
+      last argument when rendering a language other than the active one. This applies to
+      <code>get_post()</code>, <code>get_posts()</code> and
+      <code>get_all_posts_reference()</code>.
+    </p>
+  </div>
+</template>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

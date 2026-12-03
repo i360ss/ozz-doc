@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Localization · Ozz Framework</title>
+  <meta name="description" content="Translate messages and errors, switch languages and read the current locale in Ozz.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/docs.css">
+  <script>try{const t=localStorage.getItem('ozz-doc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-page="framework/localization" data-root="../">
+<div id="docs-app"></div>
+<template id="page-content">
+  <h1>Localization</h1>
+  <p class="page-lead">
+    Translations are plain PHP arrays under <code>app/lang</code>. The current language
+    is kept in the session, falls back to <code>APP_LANG</code>, and is read with
+    <code>locale()</code>. The same locale is used by the CMS and the mail templates.
+  </p>
+
+  <h2>Language files</h2>
+  <pre><code class="language-bash">app/
+└── lang/
+    ├── en/
+    │   ├── messages.php
+    │   └── errors.php
+    ├── fr/
+    │   ├── messages.php
+    │   └── errors.php
+    └── ru/
+        ├── messages.php
+        └── errors.php</code></pre>
+  <p>
+    Each file returns a flat key/value array:
+  </p>
+  <pre><code class="language-php">// app/lang/en/messages.php
+return [
+  'welcome'        =&gt; 'Welcome back, :name',
+  'saved'          =&gt; 'Your changes were saved.',
+  'items_count'    =&gt; ':count items',
+  'file_too_large' =&gt; 'The file is too large.',
+];</code></pre>
+  <pre><code class="language-php">// app/lang/en/errors.php
+return [
+  'required'    =&gt; 'This field is required.',
+  'invalid'     =&gt; 'The value is invalid.',
+  'not_allowed' =&gt; 'You are not allowed to do that.',
+];</code></pre>
+  <p>
+    If a language directory or file is missing, Ozz falls back to the
+    <code>en</code> files. A missing key returns “Something went wrong!” rather than
+    throwing an error.
+  </p>
+
+  <h2>Translate a message</h2>
+  <pre><code class="language-php">echo trans('welcome', ['name' =&gt; 'Jane']);
+// Welcome back, Jane
+
+echo trans('items_count', ['count' =&gt; 12]);
+// 12 items
+
+echo trans_e('required');
+// This field is required.</code></pre>
+  <table>
+    <thead>
+      <tr><th>Function</th><th>Source</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>trans($key, $params)</code></td><td><code>messages.php</code></td></tr>
+      <tr><td><code>trans_e($key, $params)</code></td><td><code>errors.php</code></td></tr>
+      <tr><td><code>locale()</code></td><td>The active language code.</td></tr>
+      <tr><td><code>switch_language($code)</code></td><td>Change the active language.</td></tr>
+      <tr><td><code>lang_name($code)</code></td><td>The English name of a language code.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Placeholders</h2>
+  <p>
+    Two placeholder styles are supported:
+  </p>
+  <ul>
+    <li><code>:name</code> is replaced from an associative array. Every value is escaped with <code>esc()</code>.</li>
+    <li><code>::</code> is replaced by a single string argument.</li>
+  </ul>
+  <pre><code class="language-php">// ':name invited you to :app'
+trans('invite', ['name' =&gt; 'Jane', 'app' =&gt; 'Ozz']);
+
+// 'File :: uploaded'
+trans('uploaded', 'photo.jpg');</code></pre>
+  <p>
+    Because replacement values are escaped, do not pre-escape them. If a message needs
+    HTML, build the markup in the view and translate only the text fragments.
+  </p>
+
+  <h2>Switch language</h2>
+  <pre><code class="language-php">switch_language('fr');
+
+echo locale();      // fr
+echo lang_name('fr'); // French</code></pre>
+  <p>
+    A typical language route:
+  </p>
+  <pre><code class="language-php">Router::get('/lang/{lang}', function (Request $request) {
+  switch_language($request-&gt;urlParam('lang'));
+  return back();
+});</code></pre>
+  <pre><code class="language-html">&lt;a href="/lang/en"&gt;English&lt;/a&gt;
+&lt;a href="/lang/fr"&gt;Français&lt;/a&gt;
+&lt;a href="/lang/ru"&gt;Русский&lt;/a&gt;</code></pre>
+  <p>
+    The value is stored in the session under <code>app_lang</code>, so it survives
+    navigation until the session expires.
+  </p>
+
+  <h2>Use in views</h2>
+  <pre><code class="language-html">&lt;h1&gt;&lt;?= esc(trans('welcome', ['name' =&gt; $user['first_name']])) ?&gt;&lt;/h1&gt;
+
+&lt;?php if (has_error('email')): ?&gt;
+  &lt;p class="error"&gt;&lt;?= esc(get_error('email')) ?&gt;&lt;/p&gt;
+&lt;?php endif; ?&gt;
+
+&lt;p&gt;&lt;?= esc(trans('items_count', ['count' =&gt; count($posts)])) ?&gt;&lt;/p&gt;</code></pre>
+
+  <h2>Validation and auth messages</h2>
+  <p>
+    Validation, file uploads and the auth scaffold read their messages from the
+    language files. Add the keys used by those systems to every language you support,
+    for example <code>required</code>, <code>file_too_large</code>,
+    <code>file_invalid_format</code> and the auth notice keys.
+  </p>
+
+  <h2>CMS languages</h2>
+  <p>
+    The CMS has its own list of content languages in <code>cms/cms-config.php</code>.
+    English is always available and is merged with your entries:
+  </p>
+  <pre><code class="language-php">'languages' =&gt; [
+  'en' =&gt; 'English',
+  'fr' =&gt; 'French',
+  'ru' =&gt; 'Russian',
+],</code></pre>
+  <p>
+    Add a code here before creating a translated post. The admin language switcher and
+    <code>locale()</code> then filter posts, terms and form entries by that language.
+  </p>
+
+  <div class="callout callout--tip">
+    <p>
+      <strong>Keep keys stable.</strong> Translation keys are part of your code. Rename
+      a key in every language file at the same time, and avoid using the English text
+      itself as the key.
+    </p>
+  </div>
+
+  <h2>Next steps</h2>
+  <ul>
+    <li><a href="configuration.html">Set <code>APP_LANG</code></a>.</li>
+    <li><a href="validation.html">Validation messages</a>.</li>
+    <li><a href="../cms/configuration.html">CMS content languages</a>.</li>
+  </ul>
+</template>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

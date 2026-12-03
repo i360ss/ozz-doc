@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Helpers · Ozz Framework</title>
+  <meta name="description" content="The global helper functions provided by the Ozz framework.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/docs.css">
+  <script>try{const t=localStorage.getItem('ozz-doc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-page="framework/helpers" data-root="../">
+<div id="docs-app"></div>
+<template id="page-content">
+  <h1>Helpers</h1>
+  <p class="page-lead">
+    Ozz loads a set of small global functions for the tasks you repeat in every
+    application: rendering views, building URLs, escaping output, redirecting,
+    translating and reading the current user.
+  </p>
+
+  <h2>Views and components</h2>
+  <table>
+    <thead>
+      <tr><th>Function</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>view($view, $data = [], $layout = '')</code></td><td>Render a phtml view, optionally inside a base layout.</td></tr>
+      <tr><td><code>component($name, $args = null, $instance = 'app/')</code></td><td>Render a component and return its HTML.</td></tr>
+      <tr><td><code>_component($name, $args = null, $instance = 'app')</code></td><td>Render a component directly to the output.</td></tr>
+      <tr><td><code>render_error_page($code, $message, $args, $layout)</code></td><td>Render the HTTP error view with a status code and exit.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>URLs and assets</h2>
+  <table>
+    <thead>
+      <tr><th>Function</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>base_url($reset = false)</code></td><td>Full application base URL, including scheme and host.</td></tr>
+      <tr><td><code>assets_url($reset = false)</code></td><td>Path to the configured assets directory, with a trailing slash.</td></tr>
+      <tr><td><code>asset($path, $firstOnly = true)</code></td><td>Public URL with a cache-busting version. Accepts CMS media JSON.</td></tr>
+      <tr><td><code>app_url()</code></td><td>Current host with a trailing slash.</td></tr>
+      <tr><td><code>url_add_query($url, $params)</code></td><td>Merge query parameters into a URL.</td></tr>
+    </tbody>
+  </table>
+  <pre><code class="language-html">&lt;link rel="stylesheet" href="&lt;?= esc(asset('assets/css/app.css')) ?&gt;"&gt;
+&lt;img src="&lt;?= esc(asset($post['cover'])) ?&gt;" alt=""&gt;
+&lt;a href="&lt;?= esc(base_url().'login') ?&gt;"&gt;Sign in&lt;/a&gt;</code></pre>
+
+  <h2>Responses</h2>
+  <table>
+    <thead>
+      <tr><th>Function</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>redirect($to, $status = 301, $headers = [])</code></td><td>Redirect and stop the request.</td></tr>
+      <tr><td><code>back($add = '', $status = 301, $headers = [])</code></td><td>Redirect to the previous URL, optionally appending a fragment.</td></tr>
+      <tr><td><code>json($data, $flags = null)</code></td><td>Send a JSON response with the correct content type and CSRF header.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Escaping</h2>
+  <table>
+    <thead>
+      <tr><th>Function</th><th>Context</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>esc($string)</code></td><td>HTML text and attributes.</td></tr>
+      <tr><td><code>esc_attr($string)</code></td><td>Alias of <code>esc()</code>.</td></tr>
+      <tr><td><code>esc_url($url, $protocols)</code></td><td>URLs; rejects unsafe schemes.</td></tr>
+      <tr><td><code>esc_js($string)</code></td><td>A JavaScript string literal.</td></tr>
+      <tr><td><code>esc_css($string)</code></td><td>A CSS value.</td></tr>
+      <tr><td><code>esc_svg($svg, $allowed)</code></td><td>Sanitize SVG markup.</td></tr>
+      <tr><td><code>html_decode($string)</code></td><td>Decode HTML entities.</td></tr>
+      <tr><td><code>strip_inline_styles($html)</code></td><td>Remove <code>style</code> attributes from HTML.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    Use the escaping function that matches the output context. <code>esc()</code> is
+    correct for HTML, not for JavaScript or CSS.
+  </p>
+
+  <h2>Translation</h2>
+  <table>
+    <thead>
+      <tr><th>Function</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>trans($key, $params)</code></td><td>Message from <code>messages.php</code>.</td></tr>
+      <tr><td><code>trans_e($key, $params)</code></td><td>Message from <code>errors.php</code>.</td></tr>
+      <tr><td><code>switch_language($code)</code></td><td>Set the active language in the session.</td></tr>
+      <tr><td><code>locale()</code></td><td>Current language code.</td></tr>
+      <tr><td><code>lang_name($code)</code></td><td>English name of a language code.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Errors and flash</h2>
+  <table>
+    <thead>
+      <tr><th>Function</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>set_error($key, $value)</code></td><td>Store an error or a notice under a key.</td></tr>
+      <tr><td><code>get_error($key = '')</code>, <code>error($key = '')</code></td><td>Read one error or the whole bag.</td></tr>
+      <tr><td><code>has_error($key = '')</code></td><td>Test the bag.</td></tr>
+      <tr><td><code>errors()</code>, <code>first_error()</code></td><td>All errors, or the first one.</td></tr>
+      <tr><td><code>show_errors($wrapper = null, $all = true)</code></td><td>Print notices and field errors.</td></tr>
+      <tr><td><code>show_error($key, $wrapper = null)</code></td><td>Print one field error.</td></tr>
+      <tr><td><code>return_error($key, $wrapper = null)</code></td><td>Return one field error as a string.</td></tr>
+      <tr><td><code>set_flash($key, $value)</code></td><td>Store a value for the next request.</td></tr>
+      <tr><td><code>get_flash($key = '')</code>, <code>flash($key = '')</code></td><td>Read flash data.</td></tr>
+      <tr><td><code>has_flash($key = '')</code></td><td>Test flash data.</td></tr>
+      <tr><td><code>remove_flash($key)</code>, <code>clear_flash()</code></td><td>Remove one or all flash values.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Authentication</h2>
+  <table>
+    <thead>
+      <tr><th>Function</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>is_logged_in()</code></td><td>True when a user session exists.</td></tr>
+      <tr><td><code>auth_info($key = false)</code></td><td>Logged-in user data, or one key.</td></tr>
+      <tr><td><code>auth_id()</code>, <code>auth_name()</code>, <code>auth_email()</code></td><td>Common user fields.</td></tr>
+      <tr><td><code>is_role($role)</code></td><td>True when the user has the role.</td></tr>
+      <tr><td><code>get_gravatar($email, $size, $default, $rating)</code></td><td>Gravatar URL for an email.</td></tr>
+      <tr><td><code>is_auth_created()</code></td><td>True when the auth scaffold is installed.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Forms, files and security</h2>
+  <table>
+    <thead>
+      <tr><th>Function</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>create_form($args, $values = [])</code></td><td>Render a complete form.</td></tr>
+      <tr><td><code>start_form($args)</code>, <code>end_form($args)</code></td><td>Open and close a form.</td></tr>
+      <tr><td><code>form_create_fields($args, $values = [])</code></td><td>Render fields without a form element.</td></tr>
+      <tr><td><code>normalize_form_data($data)</code></td><td>Convert group and repeater keys to nested arrays.</td></tr>
+      <tr><td><code>has_file($input)</code></td><td>True when a file input contains a file.</td></tr>
+      <tr><td><code>csrf_field()</code></td><td>Hidden CSRF input.</td></tr>
+      <tr><td><code>csrf_token()</code></td><td>Current CSRF token.</td></tr>
+      <tr><td><code>csp_nonce()</code></td><td>Nonce for the current Content Security Policy.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Strings and arrays</h2>
+  <table>
+    <thead>
+      <tr><th>Function</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>to_slug($string, $delimiter = '-')</code></td><td>URL-safe slug.</td></tr>
+      <tr><td><code>to_snakecase($string)</code></td><td>Convert camelCase to snake_case.</td></tr>
+      <tr><td><code>char_limit($string, $max, $postfix, $prefix)</code></td><td>Truncate a string.</td></tr>
+      <tr><td><code>str_between($string, $start, $end)</code></td><td>Text between two markers.</td></tr>
+      <tr><td><code>str_between_all($string, $start, $end)</code></td><td>All matches between two markers.</td></tr>
+      <tr><td><code>is_json($string)</code></td><td>True for valid JSON.</td></tr>
+      <tr><td><code>find_in_array($key, $array)</code></td><td>Recursive key lookup.</td></tr>
+      <tr><td><code>find_in_array_by_key_tree($keys, $array)</code></td><td>Lookup by a path of keys.</td></tr>
+      <tr><td><code>array_pagination($data, $perPage, $page)</code></td><td>Slice an array and describe the pagination.</td></tr>
+      <tr><td><code>pagination_dom($pages, $current, $show, $url)</code></td><td>Generate pagination links.</td></tr>
+      <tr><td><code>random_str($length, $type)</code></td><td>Random string.</td></tr>
+      <tr><td><code>enc_base64($string)</code>, <code>dec_base64($string)</code></td><td>URL-safe base64.</td></tr>
+      <tr><td><code>generate_uuidv4()</code></td><td>Random UUID v4.</td></tr>
+      <tr><td><code>format_size_units($bytes)</code></td><td>Human-readable file size.</td></tr>
+      <tr><td><code>ozz_format_date($timestamp, $format)</code></td><td>Format a Unix timestamp.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Media and embeds</h2>
+  <table>
+    <thead>
+      <tr><th>Function</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>get_file_type_by_url($url, $byExtension)</code></td><td>Detect image, video, audio, document and embed types.</td></tr>
+      <tr><td><code>get_mime_by_extension($extension)</code></td><td>MIME type for a file extension.</td></tr>
+      <tr><td><code>get_mime_type($file)</code></td><td>Detect the MIME type of a path or uploaded file.</td></tr>
+      <tr><td><code>youtube_embed_url($url)</code></td><td>Convert a YouTube URL to an embed URL.</td></tr>
+      <tr><td><code>vimeo_embed_url($url)</code></td><td>Convert a Vimeo URL to an embed URL.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Configuration</h2>
+  <table>
+    <thead>
+      <tr><th>Function</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>env($section = null, $key = null)</code></td><td>Read <code>env.ini</code>. With no arguments it returns every section.</td></tr>
+      <tr><td><code>CONFIG</code></td><td>The merged application configuration constant.</td></tr>
+      <tr><td><code>purge_cache($type)</code></td><td>Clear the page cache.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout callout--tip">
+    <p>
+      <strong>Prefer explicit code in libraries.</strong> Helpers are convenient in
+      routes, controllers and views. In reusable classes, injecting the underlying
+      service makes the dependency obvious and easier to test.
+    </p>
+  </div>
+
+  <h2>Next steps</h2>
+  <ul>
+    <li><a href="../cms/helpers.html">CMS helpers</a>.</li>
+    <li><a href="views.html">Views and layouts</a>.</li>
+    <li><a href="security.html">Escaping and CSRF</a>.</li>
+  </ul>
+</template>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin Panel · Ozz CMS</title>
+  <meta name="description" content="A tour of the Ozz CMS admin dashboard, posts, blocks, taxonomies, forms, media and settings.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/docs.css">
+  <script>try{const t=localStorage.getItem('ozz-doc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-page="cms/admin" data-root="../">
+<div id="docs-app"></div>
+<template id="page-content">
+  <h1>Admin Panel</h1>
+  <p class="page-lead">
+    The admin panel is a generated set of views and routes under <code>ADMIN_PATH</code>.
+    It gives editors a focused interface for content, media and form submissions without
+    exposing the rest of your application.
+  </p>
+
+  <h2>Dashboard</h2>
+  <p>
+    The dashboard summarises the site: number of post types, posts, blocks, taxonomies,
+    terms, forms and entries. It also lists the ten most recent form entries and marks new
+    submissions. If a newer Ozz release is available, an update notice appears at the top.
+  </p>
+
+  <h2>Navigation</h2>
+  <table>
+    <thead>
+      <tr><th>Section</th><th>What it manages</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Posts</strong></td><td>All post types, their entries, status filters and the create/edit screens.</td></tr>
+      <tr><td><strong>Blocks</strong></td><td>The block schemas available in the block editor.</td></tr>
+      <tr><td><strong>Taxonomy</strong></td><td>Taxonomies and their terms.</td></tr>
+      <tr><td><strong>Forms &amp; Entries</strong></td><td>Form definitions, submissions and entry statuses.</td></tr>
+      <tr><td><strong>Media</strong></td><td>Uploads, folders, search and file management.</td></tr>
+      <tr><td><strong>Settings</strong></td><td>Your profile, password, system information and update log.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    The header also contains a global search, a language switcher, the current user menu,
+    a dark-mode switch and a logout button.
+  </p>
+
+  <h2>Admin URLs</h2>
+  <table>
+    <thead>
+      <tr><th>URL</th><th>Screen</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>/admin</code></td><td>Dashboard.</td></tr>
+      <tr><td><code>/admin/posts</code></td><td>Post type listing.</td></tr>
+      <tr><td><code>/admin/posts/{type}</code></td><td>Posts of one type, with status filters.</td></tr>
+      <tr><td><code>/admin/posts/create/{type}</code></td><td>Create a post.</td></tr>
+      <tr><td><code>/admin/posts/edit/{type}/{post_id}</code></td><td>Edit a post.</td></tr>
+      <tr><td><code>/admin/blocks</code></td><td>Block listing.</td></tr>
+      <tr><td><code>/admin/blocks/{name}</code></td><td>Block schema details.</td></tr>
+      <tr><td><code>/admin/taxonomy</code></td><td>Taxonomy listing.</td></tr>
+      <tr><td><code>/admin/taxonomy/{slug}</code></td><td>Terms in a taxonomy.</td></tr>
+      <tr><td><code>/admin/forms</code></td><td>Form listing.</td></tr>
+      <tr><td><code>/admin/forms/{form}/entries</code></td><td>Entries for one form.</td></tr>
+      <tr><td><code>/admin/forms/{form}/entry/{id}</code></td><td>Single entry.</td></tr>
+      <tr><td><code>/admin/media</code></td><td>Media library.</td></tr>
+      <tr><td><code>/admin/settings</code></td><td>Profile, password and system information.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout callout--tip">
+    <p>
+      The examples use the default <code>ADMIN_PATH</code>. If you changed it in
+      <code>env.ini</code>, replace <code>/admin</code> with your value.
+    </p>
+  </div>
+
+  <h2>Working with posts</h2>
+  <p>
+    The post list shows title, status, dates and author. The status tabs filter by
+    <code>published</code>, <code>draft</code> and <code>trash</code>. Row actions let you
+    edit, duplicate, publish or unpublish, and move a post to trash. Deleting a post that is
+    already in trash removes it permanently.
+  </p>
+  <p>
+    The editor is built from the post type schema. Every post has a title and slug plus
+    the fields you defined. Depending on the schema you may also see:
+  </p>
+  <ul>
+    <li><strong>Tabs</strong> for grouping fields such as SEO metadata.</li>
+    <li><strong>A block editor</strong> for arranging page sections, unless the post type sets <code>disable_block_editor</code>.</li>
+    <li><strong>Sidebar controls</strong> for publish status, publication date, author and taxonomies.</li>
+    <li><strong>Translation controls</strong> when more than one language is configured.</li>
+  </ul>
+  <p>
+    A new post is published by default. Turn off <em>Publish</em> to keep it as a draft.
+    Saving a post returns you to the same tab you were editing.
+  </p>
+
+  <h2>Blocks and the block editor</h2>
+  <p>
+    The block editor is available on post types that use blocks. Pick a block from the
+    picker, fill in its fields, drag to reorder, duplicate or delete it. Each block stores
+    an internal title so editors can recognise it in the list; the title is not rendered
+    on the frontend unless your component chooses to use it.
+  </p>
+  <p>
+    Block definitions are read from <code>cms/schema/blocks</code>. The
+    <strong>Blocks</strong> screen lists what is available. See
+    <a href="blocks.html">Blocks</a> for the schema format and rendering rules.
+  </p>
+
+  <h2>Taxonomy</h2>
+  <p>
+    Create a taxonomy with a name and slug, then add terms inside it. A post type can opt
+    into one or more taxonomies, which adds a multi-select field to the post sidebar.
+    Terms are language-aware, so each language can have its own labels and slugs.
+  </p>
+  <p>
+    See <a href="taxonomies.html">Taxonomies</a> for querying terms and filtering posts.
+  </p>
+
+  <h2>Forms and entries</h2>
+  <p>
+    The forms screen lists every form schema. Open a form to see its entries, create an
+    entry manually, edit an entry, change its status or delete it. The entry list uses the
+    form's <code>table-fields</code> when provided, otherwise the first ten field names.
+  </p>
+  <p>
+    Public submissions arrive through <code>POST /form/track?f=...</code>. The tracking
+    route is intentionally outside the authenticated admin group. See
+    <a href="forms.html">Forms &amp; Entries</a>.
+  </p>
+
+  <h2>Media library</h2>
+  <p>
+    The media screen browses <code>public_html/uploads</code>. You can create folders,
+    upload files, search by name, delete files or folders, and page through large
+    directories. Uploads made here are converted to WebP by default and validated against
+    the media settings in <code>cms-config.php</code>.
+  </p>
+  <p>
+    See <a href="media.html">Media Library</a> for limits, storage and rendering.
+  </p>
+
+  <h2>Settings</h2>
+  <p>
+    The settings screen has two forms and a system panel:
+  </p>
+  <ul>
+    <li><strong>User info</strong> — first name, last name and email for the logged-in user.</li>
+    <li><strong>Change password</strong> — current password, new password and confirmation.</li>
+    <li><strong>System info</strong> — Ozz, PHP, Composer, server, memory and upload limits.</li>
+    <li><strong>Update log</strong> — recent Ozz update history, when available.</li>
+  </ul>
+  <p>
+    Site-wide content such as the logo, navigation and contact details is not stored in
+    this screen. The starter <code>global</code> post type is the intended place for it.
+    See <a href="settings.html">Settings</a>.
+  </p>
+
+  <h2>Global search</h2>
+  <p>
+    The header search queries posts, form entries and taxonomy terms. Results link
+    directly to the matching edit screen. It searches the current language for posts and
+    terms.
+  </p>
+
+  <h2>Access control</h2>
+  <p>
+    Every admin route is wrapped in <code>['auth', 'admin_access']</code>. Guests are sent
+    to the login page, and logged-in users without the <code>admin</code> role receive a
+    404. The public form-tracking route is the only CMS route outside that group.
+  </p>
+  <p>
+    See <a href="../framework/authentication.html">Authentication</a> for roles, statuses
+    and account management.
+  </p>
+</template>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Configuration · Ozz Framework</title>
+  <meta name="description" content="env.ini, app/config.php, constants and application paths in Ozz.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/docs.css">
+  <script>try{const t=localStorage.getItem('ozz-doc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-page="framework/configuration" data-root="../">
+<div id="docs-app"></div>
+<template id="page-content">
+  <h1>Configuration</h1>
+  <p class="page-lead">
+    Ozz reads environment values from <code>env.ini</code> and application defaults from
+    <code>app/config.php</code>. The two arrays are merged into the
+    <code>CONFIG</code> constant at boot.
+  </p>
+
+  <h2>How configuration is loaded</h2>
+  <ol class="steps">
+    <li>
+      <strong>Defaults</strong>
+      <code>vendor/ozz/core/src/system/default-config.php</code> returns the framework defaults.
+    </li>
+    <li>
+      <strong>Application overrides</strong>
+      <code>app/config.php</code> returns an array that is merged recursively over the defaults.
+    </li>
+    <li>
+      <strong>The constant</strong>
+      The merged array is defined as <code>CONFIG</code> in <code>public_html/index.php</code>.
+    </li>
+    <li>
+      <strong>Environment</strong>
+      <code>env.ini</code> is parsed separately and read with <code>env()</code>. Environment
+      values define credentials, URLs, debug flags and CMS settings.
+    </li>
+  </ol>
+
+  <div class="callout callout--tip">
+    <p>
+      <strong>Rule of thumb.</strong> Use <code>env.ini</code> for values that change
+      between machines (credentials, URLs, debug). Use <code>app/config.php</code> for
+      application behavior that is the same everywhere (session driver, roles, paths).
+    </p>
+  </div>
+
+  <h2><code>env.ini</code></h2>
+  <p>
+    The file is an INI file with sections. Values are typed by
+    <code>INI_SCANNER_TYPED</code>, so <code>true</code>, <code>false</code> and numbers
+    arrive as native types.
+  </p>
+  <pre><code class="language-ini">[app]
+APP_NAME           = 'Ozz Framework'
+APP_VERSION        = '1.0'
+APP_ENV            = 'local'
+APP_LANG           = 'en'
+APP_URLS           = '127.0.0.1:4000 localhost:4000'
+DEBUG              = true
+SHOW_DEBUG_BAR     = true
+DEBUG_EMAIL        = true
+ENABLE_CMS         = true
+USE_CSP            = false
+PRIMARY_DB         = 'primary_db'
+
+[app_log]
+DB_NAME = 'storage/log.sqlite3'
+
+[primary_db]
+DB_TYPE     = 'mysql'
+DB_HOST     = 'localhost'
+DB_PORT     = 3306
+DB_USERNAME = 'app'
+DB_PASSWORD = 'secret'
+DB_NAME     = 'ozz_app'
+DB_PREFIX   = ''
+DB_CHARSET  = 'utf8mb4'
+DB_COLLATION = 'utf8mb4_unicode_ci'
+
+[sMTP]
+MAIL_FROM_ADDRESS = 'hello@example.com'
+MAIL_FROM_NAME    = 'Example'
+IS_SMTP           = false
+SMTP_HOST         = ''
+SMTP_PORT         = 0
+SECURE            = 'ssl'
+SMTP_USERNAME     = ''
+SMTP_PASSWORD     = ''
+
+[cms]
+ADMIN_PATH = '/admin'</code></pre>
+
+  <h3>Application keys</h3>
+  <table>
+    <thead>
+      <tr><th>Key</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>APP_NAME</code></td><td>Available as the <code>APP_NAME</code> constant. Used in mail subjects and the UI.</td></tr>
+      <tr><td><code>APP_VERSION</code></td><td>Available as <code>APP_VERSION</code>.</td></tr>
+      <tr><td><code>APP_ENV</code></td><td><code>local</code> enables the CLI. Any other value disables it.</td></tr>
+      <tr><td><code>APP_LANG</code></td><td>Default locale, stored in the session as <code>app_lang</code>.</td></tr>
+      <tr><td><code>APP_URLS</code></td><td>Space-separated host allow-list. Requests from other hosts are rejected.</td></tr>
+      <tr><td><code>DEBUG</code></td><td>Turns on detailed errors, the debug bar data and SQL logging.</td></tr>
+      <tr><td><code>SHOW_DEBUG_BAR</code></td><td>Controls the debug bar output.</td></tr>
+      <tr><td><code>DEBUG_EMAIL</code></td><td>Prints email HTML instead of sending when debug is on.</td></tr>
+      <tr><td><code>ENABLE_CMS</code></td><td>Loads CMS routes, helpers and form behavior.</td></tr>
+      <tr><td><code>USE_CSP</code></td><td>Adds a Content-Security-Policy header built from <code>csp.ini</code>.</td></tr>
+      <tr><td><code>PRIMARY_DB</code></td><td>Name of the database section to use by default.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Database sections</h3>
+  <p>
+    A database section contains <code>DB_TYPE</code>, <code>DB_HOST</code>,
+    <code>DB_PORT</code>, <code>DB_USERNAME</code>, <code>DB_PASSWORD</code>,
+    <code>DB_NAME</code>, <code>DB_PREFIX</code>, <code>DB_CHARSET</code>,
+    <code>DB_COLLATION</code>, optional <code>DB_OPTIONS</code> and optional
+    <code>DB_COMMANDS</code>.
+  </p>
+  <p>
+    You can define more than one section. Pass the section name to
+    <code>$this-&gt;DB('reports')</code> to open that connection.
+  </p>
+
+  <h2><code>app/config.php</code></h2>
+  <p>
+    Return an array of overrides. Nested arrays are merged recursively, so you only need
+    to provide the keys you want to change.
+  </p>
+  <pre><code class="language-php">return [
+  'CHARSET' =&gt; 'utf-8',
+  'SESSION_DRIVER' =&gt; 'native',
+  'DEFAULT_TIME_ZONE' =&gt; 'Asia/Riyadh',
+  'MINIFY_HTML' =&gt; true,
+  'AUTH_USER_ROLES' =&gt; [
+    'admin' =&gt; [
+      'landing_page' =&gt; '/admin',
+    ],
+    'editor' =&gt; [
+      'landing_page' =&gt; '/admin/posts',
+    ],
+  ],
+  'APP_PATHS' =&gt; [
+    'upload_dir' =&gt; 'public_html/media',
+    'upload_dir_public' =&gt; 'media',
+  ],
+];</code></pre>
+
+  <h3>Frequently changed defaults</h3>
+  <table>
+    <thead>
+      <tr><th>Key</th><th>Default</th><th>Notes</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>SESSION_DRIVER</code></td><td><code>native</code></td><td>Also supports <code>file</code>, <code>redis</code> and <code>memcached</code>.</td></tr>
+      <tr><td><code>SESSION_LIFETIME</code></td><td><code>18000</code></td><td>Seconds.</td></tr>
+      <tr><td><code>COOKIE_SECURE</code></td><td><code>true</code></td><td>Set to <code>false</code> only for local HTTP development.</td></tr>
+      <tr><td><code>COOKIE_SAMESITE</code></td><td><code>Strict</code></td><td><code>Strict</code>, <code>Lax</code> or <code>None</code>.</td></tr>
+      <tr><td><code>PAGE_CACHE_LIFETIME</code></td><td><code>false</code></td><td>Seconds to keep a cached page. See <a href="caching.html">Caching</a>.</td></tr>
+      <tr><td><code>DEFAULT_TIME_ZONE</code></td><td><code>UTC</code></td><td>Passed to <code>date_default_timezone_set()</code>.</td></tr>
+      <tr><td><code>MINIFY_HTML</code></td><td><code>false</code></td><td>Compresses rendered HTML.</td></tr>
+      <tr><td><code>DEFAULT_ERROR_PAGE_BASE_LAYOUT</code></td><td><code>layout</code></td><td>Layout used by <code>render_error_page()</code>.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Reading values</h2>
+  <h3>Environment</h3>
+  <p>
+    <code>env()</code> reads <code>env.ini</code>. Pass a section and key, or only a
+    section to get the whole array.
+  </p>
+  <pre><code class="language-php">$appName = env('app', 'APP_NAME');
+$debug   = env('app', 'DEBUG');
+$db      = env('primary_db');</code></pre>
+
+  <h3>Application config</h3>
+  <p>
+    The merged configuration is available as the <code>CONFIG</code> constant.
+  </p>
+  <pre><code class="language-php">$charset = CONFIG['CHARSET'];
+$upload  = CONFIG['APP_PATHS']['upload_dir'];
+$roles   = CONFIG['AUTH_USER_ROLES'];</code></pre>
+
+  <h3>Constants</h3>
+  <p>
+    These are defined during boot and are available everywhere:
+  </p>
+  <table>
+    <thead>
+      <tr><th>Constant</th><th>Source</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>APP_NAME</code>, <code>APP_VERSION</code>, <code>APP_ENV</code></td><td><code>[app]</code></td></tr>
+      <tr><td><code>DEBUG</code>, <code>SHOW_DEBUG_BAR</code>, <code>DEBUG_EMAIL</code></td><td><code>[app]</code></td></tr>
+      <tr><td><code>ADMIN_PATH</code></td><td><code>[cms]</code>, default <code>/admin</code></td></tr>
+      <tr><td><code>AUTH_PATHS</code></td><td><code>CONFIG['AUTH_PATHS']</code></td></tr>
+      <tr><td><code>APP_DIR</code>, <code>VIEW</code>, <code>CMS_DIR</code>, <code>UPLOAD_DIR</code></td><td><code>CONFIG['APP_PATHS']</code></td></tr>
+    </tbody>
+  </table>
+
+  <h2>Content Security Policy</h2>
+  <p>
+    When <code>USE_CSP</code> is true, Ozz builds a policy from <code>csp.ini</code> and adds
+    a per-request nonce. Add the nonce to inline scripts and styles:
+  </p>
+  <pre><code class="language-html">&lt;script nonce="&lt;?= csp_nonce() ?&gt;" src="&lt;?= asset('assets/js/app.js') ?&gt;"&gt;&lt;/script&gt;
+&lt;style nonce="&lt;?= csp_nonce() ?&gt;"&gt;/* ... */&lt;/style&gt;</code></pre>
+  <p>
+    See <a href="security.html">CSRF &amp; Security</a> for the full policy behavior.
+  </p>
+
+  <h2>Environment-specific configuration</h2>
+  <p>
+    Ozz does not ship a separate config per environment. The simplest approach is to keep
+    machine-specific values in <code>env.ini</code> and deploy a different file per
+    environment. Do not commit production credentials.
+  </p>
+  <div class="callout callout--warn">
+    <p>
+      <strong>Never expose <code>env.ini</code>.</strong> It contains database and SMTP
+      credentials. Keep the document root at <code>public_html</code> so the file is not
+      reachable over HTTP.
+    </p>
+  </div>
+
+  <h2>Next steps</h2>
+  <ul>
+    <li><a href="routing.html">Define routes</a>.</li>
+    <li><a href="database.html">Connect to the database</a>.</li>
+    <li><a href="deployment.html">Prepare a production configuration</a>.</li>
+  </ul>
+</template>
+<script src="../assets/docs.js"></script>
+</body>
+</html>
