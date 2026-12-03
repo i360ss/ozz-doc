@@ -824,7 +824,7 @@ html[data-theme="light"] .btn--primary { color: #fff; }
 .landing__cards { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 .landing-card { position: relative; display: block; padding: 26px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-elev); color: var(--text-soft); overflow: hidden; transition: border-color .16s ease, transform .16s ease; }
 .landing-card:hover { border-color: var(--accent-border); transform: translateY(-2px); color: var(--text); }
-.landing-card::after { content: ""; position: absolute; right: -40px; top: -40px; width: 150px; height: 150px; border-radius: 50%; background: var(--accent-soft); filter: blur(6px); pointer-events: none; }
+.landing-card::after { content: ""; position: absolute; right: -40px; top: -40px; width: 150px; height: 150px; border-radius: 50%; background: var(--accent-soft); filter: blur(30px); pointer-events: none; }
 .landing-card__kicker { color: var(--accent); font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .landing-card h3 { margin: 8px 0 8px; color: var(--text); font-size: 22px; letter-spacing: -.02em; }
 .landing-card p { margin: 0 0 18px; color: var(--muted); font-size: 14px; line-height: 1.6; max-width: 44ch; }
