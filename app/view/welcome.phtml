@@ -1,0 +1,21 @@
+<?php
+/**
+ * View Name: welcome
+ * Path: view/welcome
+ * @param array $data arguments passed from controller or route
+ */
+?>
+{{ title = "Welcome to <?=APP_NAME?>" }}
+{{ body_class = "welcome" }}
+
+{{ content }}
+<section class="app-view app-view--welcome">
+  <div class="app-container">
+    <h1 class="app-title"><?=$greeting?></h1>
+    <p class="app-subtitle"><?=$caption?></p>
+    <a href="<?=$button['link']?>" class="app-button app-button--primary">
+      <?=$button['text']?>
+    </a>
+  </div>
+</section>
+{{ content-end }}

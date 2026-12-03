@@ -1,0 +1,26 @@
+{
+    "name": "ozz/framework",
+    "description": "Ozz Micro Framework with built in CMS",
+    "type": "project",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Shakir",
+            "email": "shakeerwahid@gmail.com"
+        }
+    ],
+    "minimum-stability": "stable",
+    "require": {
+        "ozz/core": "^1.4.7",
+        "phpmailer/phpmailer": "^7.1.1"
+    },
+    "require-dev": {
+        "symfony/var-dumper": "^8.1.7"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "app/",
+            "Cms\\": "cms/"
+        }
+    }
+}
