@@ -14,7 +14,8 @@ The documentation covers everything needed to build, configure, and deploy appli
 
 ## 🔗 Related Links
 
-- **Framework Repository:** [i360ss/ozz](https://github.com/i360ss/ozz-framework)
+- **Framework Repository:** [i360ss/ozz-framework](https://github.com/i360ss/ozz-framework)
+- **Framework Core Repository:** [i360ss/ozz-core](https://github.com/i360ss/ozz-core)
 - **Issues & Feedback:** [Report an issue](https://github.com/i360ss/ozz-doc/issues)
 
 ## 📄 License
