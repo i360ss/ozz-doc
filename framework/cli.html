@@ -110,8 +110,10 @@ php ozz migrate:reset</code></pre>
 php ozz c:cms</code></pre>
   <p>
     Both commands copy migrations, controllers, routes, middleware and views into the
-    application. They do not overwrite files that already exist. Review the generated
-    routes and uncomment the <code>admin_access</code> middleware before using the CMS.
+    application. The CMS scaffolder copies its generated controllers, views, schemas and
+    assets again on every run; it only creates <code>cms-config.php</code> and
+    <code>cms-route.php</code> when they are missing. Commit your changes before running it
+    again, and uncomment the <code>admin_access</code> middleware before using the CMS.
   </p>
 
   <div class="callout callout--tip">

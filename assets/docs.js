@@ -202,7 +202,7 @@
       <aside class="sidebar" id="docs-sidebar" aria-label="Documentation navigation">
         <a class="sidebar__brand" href="${link('index.html')}" aria-label="Ozz documentation home">
           <span class="brand-mark">
-            <img src="../assets/favicon.svg" alt="Ozz">
+            <img src="${root}assets/favicon.svg" alt="Ozz">
           </span>
           <span class="brand-name">Ozz <span>Docs</span></span>
           <span class="brand-version">v1.4</span>
@@ -414,6 +414,9 @@
       searchIndex = fallbackIndex;
     } finally {
       searchLoading = false;
+      if (overlay.classList.contains('is-open') && input.value.trim()) {
+        renderSearch(input.value);
+      }
     }
   }
 
