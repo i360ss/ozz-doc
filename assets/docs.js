@@ -8,6 +8,7 @@
 
   const PHP_WORDS = ['abstract', 'and', 'array', 'as', 'break', 'callable', 'case', 'catch', 'class', 'clone', 'const', 'continue', 'declare', 'default', 'do', 'echo', 'else', 'elseif', 'empty', 'enddeclare', 'endfor', 'endforeach', 'endif', 'endswitch', 'endwhile', 'enum', 'extends', 'final', 'finally', 'fn', 'for', 'foreach', 'function', 'global', 'goto', 'if', 'implements', 'include', 'include_once', 'instanceof', 'insteadof', 'interface', 'isset', 'list', 'match', 'namespace', 'new', 'or', 'print', 'private', 'protected', 'public', 'readonly', 'require', 'require_once', 'return', 'static', 'switch', 'throw', 'trait', 'try', 'unset', 'use', 'var', 'while', 'xor', 'yield', 'true', 'false', 'null', 'void', 'int', 'string', 'bool', 'float', 'mixed', 'never', 'object', 'self', 'parent', 'this'];
   const JSON_WORDS = ['true', 'false', 'null'];
+  const JS_WORDS = ['const', 'let', 'var', 'function', 'return', 'if', 'else', 'for', 'while', 'do', 'switch', 'case', 'break', 'continue', 'new', 'class', 'extends', 'super', 'this', 'typeof', 'instanceof', 'in', 'of', 'try', 'catch', 'finally', 'throw', 'async', 'await', 'yield', 'import', 'export', 'from', 'default', 'true', 'false', 'null', 'undefined'];
   const BASH_WORDS = ['php', 'composer', 'cd', 'cp', 'mv', 'rm', 'mkdir', 'chmod', 'chown', 'export', 'source', 'curl', 'git', 'npm', 'node', 'ls', 'cat', 'echo', 'sudo', 'apt', 'brew', 'if', 'then', 'fi', 'for', 'do', 'done'];
   const SQL_WORDS = ['SELECT', 'FROM', 'WHERE', 'INSERT', 'INTO', 'VALUES', 'UPDATE', 'SET', 'DELETE', 'CREATE', 'TABLE', 'ALTER', 'DROP', 'INDEX', 'PRIMARY', 'KEY', 'FOREIGN', 'REFERENCES', 'JOIN', 'LEFT', 'RIGHT', 'INNER', 'OUTER', 'ON', 'AND', 'OR', 'NOT', 'NULL', 'DEFAULT', 'AUTO_INCREMENT', 'UNIQUE', 'ORDER', 'BY', 'GROUP', 'LIMIT', 'OFFSET', 'AS', 'DISTINCT', 'COUNT', 'LIKE', 'IN', 'IS', 'BETWEEN', 'ENGINE', 'CHARSET', 'COLLATE'];
 
@@ -100,6 +101,40 @@
           items: [
             { id: 'cms/frontend', title: 'Frontend Rendering', path: 'cms/frontend.html', desc: 'Render CMS pages, blocks and forms in your app.' },
             { id: 'cms/helpers', title: 'Helpers', path: 'cms/helpers.html', desc: 'The CMS helper functions and their return shapes.' }
+          ]
+        }
+      ]
+    },
+    javascript: {
+      label: 'JavaScript',
+      home: 'javascript/introduction.html',
+      groups: [
+        {
+          title: 'Start Here',
+          items: [
+            { id: 'javascript/introduction', title: 'Introduction', path: 'javascript/introduction.html', desc: 'Load the scripts, understand initialization and the markup contract.' }
+          ]
+        },
+        {
+          title: 'Form Components',
+          items: [
+            { id: 'javascript/repeaters', title: 'Repeaters', path: 'javascript/repeaters.html', desc: 'Clone, renumber and remove repeating form rows.' },
+            { id: 'javascript/filter-fields', title: 'Filter Fields', path: 'javascript/filter-fields.html', desc: 'Searchable single and multi-select fields with hidden values.' },
+            { id: 'javascript/conditional-fields', title: 'Conditional Fields', path: 'javascript/conditional-fields.html', desc: 'Show, hide, enable or repopulate fields from JSON rules.' },
+            { id: 'javascript/file-previews', title: 'File Previews', path: 'javascript/file-previews.html', desc: 'Preview uploads, keep existing files and handle removal.' }
+          ]
+        },
+        {
+          title: 'Validation',
+          items: [
+            { id: 'javascript/validation', title: 'Validation', path: 'javascript/validation.html', desc: 'Register client-side rules, custom checks and submission guards.' }
+          ]
+        },
+        {
+          title: 'Reference',
+          items: [
+            { id: 'javascript/events', title: 'Events', path: 'javascript/events.html', desc: 'Widget events, payloads and lifecycle hooks.' },
+            { id: 'javascript/api', title: 'API Reference', path: 'javascript/api.html', desc: 'OzzForm and OzzValidator methods, utilities and patterns.' }
           ]
         }
       ]
@@ -211,6 +246,7 @@
           <div class="set-switch" role="tablist" aria-label="Documentation set">
             <button type="button" role="tab" class="${currentSet === 'framework' ? 'is-active' : ''}" data-switch-set="framework" aria-selected="${currentSet === 'framework'}">Framework</button>
             <button type="button" role="tab" class="${currentSet === 'cms' ? 'is-active' : ''}" data-switch-set="cms" aria-selected="${currentSet === 'cms'}">CMS</button>
+            <button type="button" role="tab" class="${currentSet === 'javascript' ? 'is-active' : ''}" data-switch-set="javascript" aria-selected="${currentSet === 'javascript'}">JavaScript</button>
           </div>
           <button type="button" class="sidebar__search" data-open-search>
             ${icons.search}
@@ -560,6 +596,7 @@
   function highlight(source, lang) {
     if (lang === 'html' || lang === 'xml' || lang === 'phtml') return highlightMarkup(source);
     if (lang === 'json') return highlightGeneric(source, JSON_WORDS, false);
+    if (lang === 'js' || lang === 'javascript') return highlightGeneric(source, JS_WORDS, false);
     if (lang === 'bash' || lang === 'sh' || lang === 'shell' || lang === 'cli') return highlightGeneric(source, BASH_WORDS, true);
     if (lang === 'sql') return highlightGeneric(source, SQL_WORDS, true);
     if (lang === 'ini' || lang === 'env') return highlightIni(source);

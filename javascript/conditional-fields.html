@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Conditional Fields · Ozz JavaScript</title>
+  <meta name="description" content="Show, hide, enable, disable or repopulate fields with JSON conditions.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/docs.css">
+  <script>try{const t=localStorage.getItem('ozz-doc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-page="javascript/conditional-fields" data-root="../">
+<div id="docs-app"></div>
+<template id="page-content">
+  <h1>Conditional Fields</h1>
+  <p class="page-lead">
+    A conditional field watches one or more inputs and reacts when they change. The rule
+    lives in a <code>data-condition</code> attribute as JSON, so the same markup can show
+    a company field, disable a submit button or swap a model list without custom scripts.
+  </p>
+
+  <h2>Basic rule</h2>
+  <p>
+    Put <code>data-condition</code> on the control that should react. The
+    <code>target</code> inside the JSON names the field to watch. When the field is not
+    matched, the surrounding <code>.ozz-fm__field</code> wrapper is hidden and its inputs
+    are disabled.
+  </p>
+  <pre><code class="language-html">&lt;select name="account_type"&gt;
+  &lt;option value="personal"&gt;Personal&lt;/option&gt;
+  &lt;option value="business"&gt;Business&lt;/option&gt;
+&lt;/select&gt;
+
+&lt;div class="ozz-fm__field"&gt;
+  &lt;label&gt;Company name&lt;/label&gt;
+  &lt;input type="text" name="company"
+         data-condition='{"target":"account_type","operator":"equals","value":"business","action":"show"}'&gt;
+&lt;/div&gt;</code></pre>
+
+  <p>
+    The attribute value must be valid JSON. Use single quotes around the attribute so the
+    JSON can keep its double quotes. Invalid JSON is logged to the console and ignored.
+  </p>
+
+  <h2>Actions</h2>
+  <table>
+    <thead>
+      <tr><th><code>action</code></th><th>When the rule matches</th><th>When it does not</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>show</code></td>
+        <td>The field wrapper is shown and its inputs are enabled.</td>
+        <td>The wrapper is hidden and its inputs are disabled.</td>
+      </tr>
+      <tr>
+        <td><code>hide</code></td>
+        <td>The wrapper is hidden and its inputs are disabled.</td>
+        <td>The wrapper is shown and its inputs are enabled.</td>
+      </tr>
+      <tr>
+        <td><code>enable</code></td>
+        <td colspan="2">The <code>disabled</code> attribute is removed from the target.</td>
+      </tr>
+      <tr>
+        <td><code>disable</code></td>
+        <td>The <code>disabled</code> attribute is set on the target.</td>
+        <td>The <code>disabled</code> attribute is removed.</td>
+      </tr>
+      <tr>
+        <td><code>changeOptions</code></td>
+        <td colspan="2">The target select or filter field receives a new option list.</td>
+      </tr>
+    </tbody>
+  </table>
+  <p>
+    <code>updateOptions</code> is accepted as an alias for <code>changeOptions</code>.
+    For <code>enable</code> and <code>disable</code>, put the attribute on the input or
+    select itself, not only on its wrapper.
+  </p>
+
+  <h2>Operators</h2>
+  <table>
+    <thead>
+      <tr><th>Operator</th><th>Passes when</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>equals</code>, <code>==</code></td><td>The value is loosely equal to <code>value</code>.</td></tr>
+      <tr><td><code>not_equals</code>, <code>!=</code></td><td>The value is not loosely equal to <code>value</code>.</td></tr>
+      <tr><td><code>contains</code></td><td>An array contains the value, or a string contains it (case-insensitive).</td></tr>
+      <tr><td><code>not_contains</code></td><td>The inverse of <code>contains</code>.</td></tr>
+      <tr><td><code>not_empty</code>, <code>filled</code></td><td>An array has items, or a value is not <code>null</code>, <code>undefined</code> or blank.</td></tr>
+      <tr><td><code>is_empty</code>, <code>blank</code></td><td>An array is empty, or a value is missing or blank.</td></tr>
+      <tr><td><code>greater_than</code>, <code>&gt;</code></td><td>The numeric value is greater than <code>value</code>.</td></tr>
+      <tr><td><code>less_than</code>, <code>&lt;</code></td><td>The numeric value is less than <code>value</code>.</td></tr>
+      <tr><td><code>greater_than_or_equal</code>, <code>&gt;=</code></td><td>The numeric value is greater than or equal to <code>value</code>.</td></tr>
+      <tr><td><code>less_than_or_equal</code>, <code>&lt;=</code></td><td>The numeric value is less than or equal to <code>value</code>.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    The default operator is <code>equals</code>. A field without a <code>target</code> or
+    <code>field</code> key evaluates to <code>true</code>.
+  </p>
+
+  <h2>Multiple rules</h2>
+  <p>
+    Use a <code>conditions</code> object with a <code>relation</code> of
+    <code>AND</code> or <code>OR</code>. Each rule uses <code>field</code>; nested rules
+    are supported through another <code>conditions</code> object.
+  </p>
+  <pre><code class="language-html">&lt;input type="text" name="vat_number"
+       data-condition='{
+         "conditions": {
+           "relation": "AND",
+           "rules": [
+             {"field": "account_type", "operator": "equals", "value": "business"},
+             {"field": "country", "operator": "equals", "value": "GB"}
+           ]
+         },
+         "action": "show"
+       }'&gt;</code></pre>
+
+  <h2>Change options</h2>
+  <p>
+    Add an <code>options</code> map keyed by each possible source value. A list produces
+    options whose value and label are the same; an object maps values to labels.
+  </p>
+  <pre><code class="language-html">&lt;select name="model"
+        data-condition='{
+          "target": "brand",
+          "action": "changeOptions",
+          "options": {
+            "apple":   {"iphone": "iPhone", "ipad": "iPad"},
+            "samsung": {"galaxy": "Galaxy", "note": "Galaxy Note"}
+          }
+        }'&gt;
+  &lt;option value=""&gt;Choose a model&lt;/option&gt;
+&lt;/select&gt;</code></pre>
+  <p>
+    The target can also be a filter field. Place the attribute on the filter text input
+    or on the <code>[data-ozz-filter]</code> container; the script finds the widget and
+    calls <code>updateOptions()</code> for you.
+  </p>
+  <p>
+    On the initial page load, an existing selection is preserved if it is still present
+    in the generated list. On later changes the option list is replaced and the old
+    selection is cleared.
+  </p>
+
+  <h2>Values and repeaters</h2>
+  <p>
+    The source value is read from the first matching element: filter fields use their
+    hidden value, a multiple select returns an array, checkbox groups return an array,
+    radios return the checked value and everything else returns its <code>value</code>.
+  </p>
+  <p>
+    Inside a repeater, lookups are scoped to the same row first. For a row named
+    <code>items__2__type</code>, a rule targeting <code>name</code> looks for
+    <code>items__2__name</code> before falling back to the document. This keeps rows
+    independent without extra configuration.
+  </p>
+
+  <h2>Re-evaluation</h2>
+  <p>
+    Conditions are evaluated when they are initialized and again on every bubbled
+    <code>input</code> or <code>change</code> event from a dependency. If you replace or
+    insert markup manually, initialize the new scope:
+  </p>
+  <pre><code class="language-js">OzzForm.init(document.querySelector('#new-fields'));</code></pre>
+  <p>
+    HTMX content and repeater clones are initialized automatically.
+  </p>
+
+  <h2>API</h2>
+  <table>
+    <thead>
+      <tr><th>Method</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>OzzForm.Conditional.init(scope)</code></td><td>Hydrate conditional fields inside a container.</td></tr>
+      <tr><td><code>OzzForm.Conditional.evaluate(data, target)</code></td><td>Evaluate a condition object without applying an action.</td></tr>
+      <tr><td><code>OzzForm.Conditional.getFieldValue(name, target)</code></td><td>Read the current value of a source field.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Next steps</h2>
+  <ul>
+    <li><a href="filter-fields.html">Filter fields</a> as condition sources.</li>
+    <li><a href="repeaters.html">Repeaters</a> for row-scoped conditions.</li>
+    <li><a href="validation.html">Validation</a> for conditional required fields.</li>
+  </ul>
+</template>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

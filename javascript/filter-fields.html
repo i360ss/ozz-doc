@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Filter Fields · Ozz JavaScript</title>
+  <meta name="description" content="Searchable single and multi-select filter fields with hidden values and live option updates.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/docs.css">
+  <script>try{const t=localStorage.getItem('ozz-doc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-page="javascript/filter-fields" data-root="../">
+<div id="docs-app"></div>
+<template id="page-content">
+  <h1>Filter Fields</h1>
+  <p class="page-lead">
+    A filter field is a text input backed by a hidden value and a dropdown list. Typing
+    narrows the list, clicking an option sets the submitted value, and the same widget can
+    accept several selections as tags or values that are not in the list.
+  </p>
+
+  <h2>Markup</h2>
+  <pre><code class="language-html">&lt;div class="ozz-fm__field" data-ozz-filter&gt;
+  &lt;input type="text" data-ozz-filter-textfield placeholder="Search categories..."&gt;
+  &lt;input type="hidden" name="category" data-ozz-filter-hiddenfield&gt;
+
+  &lt;ul class="hidden" data-ozz-filter-dropdown&gt;
+    &lt;li data-value="news"&gt;News&lt;/li&gt;
+    &lt;li data-value="guides"&gt;Guides&lt;/li&gt;
+    &lt;li data-value="releases"&gt;Releases&lt;/li&gt;
+  &lt;/ul&gt;
+&lt;/div&gt;</code></pre>
+
+  <table>
+    <thead>
+      <tr><th>Part</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>[data-ozz-filter]</code></td><td>Widget container.</td></tr>
+      <tr><td><code>[data-ozz-filter-textfield]</code></td><td>Visible search input. Its value is what the user types.</td></tr>
+      <tr><td><code>[data-ozz-filter-hiddenfield]</code></td><td>Submitted value. For multi-select, values are comma separated.</td></tr>
+      <tr><td><code>[data-ozz-filter-dropdown]</code></td><td>List of <code>&lt;li data-value="..."&gt;</code> options.</td></tr>
+      <tr><td><code>data-ozz-filter-allow-custom="true"</code></td><td>Accept a typed value that is not in the list.</td></tr>
+      <tr><td><code>data-ozz-filter-multiple="true"</code></td><td>Keep several selections and render removable tags.</td></tr>
+    </tbody>
+  </table>
+
+  <p>
+    The hidden field and dropdown should start with the <code>hidden</code> class on the
+    dropdown. Add <code>.ozz-tags-container</code> if you want to control where tags are
+    inserted; otherwise the script creates one before the text input.
+  </p>
+
+  <h2>Single selection</h2>
+  <p>
+    Typing filters the options by a case-insensitive substring match. Clicking an option
+    writes its <code>data-value</code> to the hidden field, fills the text input with the
+    option label and closes the list. Pressing outside the widget settles the field:
+  </p>
+  <ul>
+    <li>With custom values disabled, an unmatched value is cleared.</li>
+    <li>With custom values enabled, the typed value is kept and written to the hidden field.</li>
+  </ul>
+  <p>
+    When the widget is hydrated, a hidden value that matches an option restores both the
+    text and the selected state. This is what repopulates a filter after a failed
+    submission.
+  </p>
+
+  <h2>Multiple selection</h2>
+  <p>
+    Add <code>data-ozz-filter-multiple="true"</code>. Each click toggles an option and
+    appends a <code>.ozz-tag</code> element with a remove button. The hidden field holds
+    the selected values joined by commas:
+  </p>
+  <pre><code class="language-html">&lt;div class="ozz-fm__field"
+     data-ozz-filter
+     data-ozz-filter-multiple="true"&gt;
+  &lt;input type="text" data-ozz-filter-textfield placeholder="Select tags..."&gt;
+  &lt;input type="hidden" name="tags" data-ozz-filter-hiddenfield&gt;
+
+  &lt;ul class="hidden" data-ozz-filter-dropdown&gt;
+    &lt;li data-value="php"&gt;PHP&lt;/li&gt;
+    &lt;li data-value="js"&gt;JavaScript&lt;/li&gt;
+    &lt;li data-value="css"&gt;CSS&lt;/li&gt;
+  &lt;/ul&gt;
+&lt;/div&gt;</code></pre>
+  <pre><code class="language-text">php,js,css</code></pre>
+  <p>
+    If custom values are enabled, whatever is typed when the field settles is added as a
+    tag. Without custom values, only an exact option label is accepted.
+  </p>
+
+  <h2>Read the value</h2>
+  <pre><code class="language-js">const field = document.querySelector('[data-ozz-filter]');
+
+const value = OzzForm.Filter.getValue(field);
+// Single:   "guides"
+// Multiple: ["php", "js"]</code></pre>
+  <p>
+    The same value is always available in the hidden input, so a normal form submission
+    does not need JavaScript.
+  </p>
+
+  <h2>Replace options</h2>
+  <p>
+    This is useful when one field depends on another, such as a model list that changes
+    with the selected brand. <code>preserveSelection</code> keeps any current value that
+    still exists in the new list.
+  </p>
+  <pre><code class="language-js">const model = document.querySelector('[data-ozz-filter][data-field="model"]');
+
+OzzForm.Filter.updateOptions(model, [
+  { value: 'iphone', text: 'iPhone' },
+  { value: 'ipad',   text: 'iPad' },
+], true);</code></pre>
+  <p>
+    After hydration every filter container also exposes a shortcut bound to itself:
+    <code>model.updateOptions(options, preserveSelection)</code>.
+  </p>
+
+  <h2>Behavior and styling</h2>
+  <ul>
+    <li>Options are filtered by their visible text, not their value.</li>
+    <li>The dropdown flips above the input with an <code>is-top</code> class when there is not enough space below.</li>
+    <li>An option that is selected gets a <code>selected</code> class.</li>
+    <li>Opening one filter settles any other open filter.</li>
+    <li>Tags are built as <code>&lt;span class="ozz-tag"&gt;</code> with a <code>.remove-tag-btn</code> button.</li>
+    <li>Use your own CSS for <code>.hidden</code>, <code>.is-top</code>, <code>.selected</code> and the tag markup.</li>
+  </ul>
+
+  <h2>Events</h2>
+  <p>
+    Every change to the hidden value emits a native <code>change</code> event and an
+    <code>ozzFilter:change</code> event on the hidden input, with the current value in
+    <code>event.detail.value</code>.
+  </p>
+  <pre><code class="language-js">document.addEventListener('ozzFilter:change', (event) =&gt; {
+  const hidden = event.target;
+
+  if (hidden.name === 'country') {
+    console.log('Country changed to', event.detail.value);
+  }
+});</code></pre>
+
+  <h2>API</h2>
+  <table>
+    <thead>
+      <tr><th>Method</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>OzzForm.Filter.init(scope)</code></td><td>Hydrate filter fields inside a container.</td></tr>
+      <tr><td><code>OzzForm.Filter.reinit(scope)</code></td><td>Force hydration again, useful after replacing the inner markup.</td></tr>
+      <tr><td><code>OzzForm.Filter.updateOptions(field, options, preserve)</code></td><td>Replace the option list.</td></tr>
+      <tr><td><code>OzzForm.Filter.getValue(field)</code></td><td>Return a string, an array or <code>null</code> when the field is not hydrated.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Next steps</h2>
+  <ul>
+    <li><a href="conditional-fields.html">Use a filter as the source of a conditional field</a>.</li>
+    <li><a href="validation.html">Validate filter values</a>.</li>
+    <li><a href="../framework/forms.html">The <code>filter</code> field type</a>.</li>
+  </ul>
+</template>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

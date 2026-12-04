@@ -9,7 +9,7 @@ The documentation covers everything needed to build, configure, and deploy appli
 - **Getting Started:** Installation, directory structure, and configuration
 - **Core Architecture:** Routing, controllers, middleware, and MVC workflow
 - **Database & Storage:** Query building, migrations, and file/cloud storage handlers
-- **Frontend & Forms:** Form builder, validation, templating, and asset handling
+- **Frontend & Forms:** Form builder, validation, templating, asset handling, repeaters, conditional fields and browser-side form helpers
 - **Built-in Tools:** CLI commands and integrated CMS modules
 
 ## 🔗 Related Links

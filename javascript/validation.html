@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Validation · Ozz JavaScript</title>
+  <meta name="description" content="Register client-side validation rules for Ozz forms, including filters, repeaters, custom rules and HTMX submission checks.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/docs.css">
+  <script>try{const t=localStorage.getItem('ozz-doc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-page="javascript/validation" data-root="../">
+<div id="docs-app"></div>
+<template id="page-content">
+  <h1>Validation</h1>
+  <p class="page-lead">
+    <code>OzzValidator</code> applies rules as the visitor types and blocks an invalid
+    form before it is submitted. Rules are registered per form selector, so they can live
+    in a small inline script or in a shared file loaded by the layout.
+  </p>
+
+  <h2>Register rules</h2>
+  <p>
+    Pass a CSS selector for the form, then a map of field names to rule arrays. Each rule
+    has a <code>rule</code> string and an optional <code>message</code>.
+  </p>
+  <pre><code class="language-html">&lt;form id="signup-form" method="post"&gt;
+  &lt;input id="email" name="email" type="email"&gt;
+
+  &lt;input id="password" name="password" type="password"&gt;
+  &lt;input id="password_confirm" name="password_confirm" type="password"&gt;
+
+  &lt;button type="submit"&gt;Create account&lt;/button&gt;
+&lt;/form&gt;
+
+&lt;script&gt;
+OzzValidator.register('#signup-form', {
+  email: [
+    { rule: 'required',  message: 'Email is required.' },
+    { rule: 'email',     message: 'Enter a valid email address.' },
+    { rule: 'maxlength:190', message: 'Use 190 characters or fewer.' }
+  ],
+  password: [
+    { rule: 'required',     message: 'Choose a password.' },
+    { rule: 'minlength:8',  message: 'Use at least 8 characters.' }
+  ],
+  password_confirm: [
+    { rule: 'match:#password', message: 'Passwords do not match.' }
+  ]
+});
+&lt;/script&gt;</code></pre>
+
+  <p>
+    The field key is the input's <code>id</code> when present, otherwise its
+    <code>name</code>. Rules do not run until the visitor interacts with the field or
+    submits the form.
+  </p>
+
+  <h2>Rule strings</h2>
+  <p>
+    A rule with an argument uses a colon: <code>minlength:8</code>,
+    <code>range:1,10</code>, <code>decimal:2</code>. Empty values pass every rule except
+    <code>required</code>, so an optional email field is only checked when it has content.
+  </p>
+  <table>
+    <thead>
+      <tr><th>Rule</th><th>Passes when</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>required</code></td><td>The value is not blank. A checkbox or radio counts as filled when checked.</td></tr>
+      <tr><td><code>email</code></td><td>The value matches a simple <code>name@domain.tld</code> pattern.</td></tr>
+      <tr><td><code>minlength:n</code>, <code>maxlength:n</code></td><td>The string length is at least or at most <code>n</code>.</td></tr>
+      <tr><td><code>pattern:regex</code></td><td>The whole value matches the supplied regular expression.</td></tr>
+      <tr><td><code>match:selector</code></td><td>The value equals the current value of <code>document.querySelector(selector)</code>.</td></tr>
+      <tr><td><code>number</code></td><td>An optional minus sign, digits and an optional decimal part.</td></tr>
+      <tr><td><code>digits</code></td><td>Digits only, no sign or decimal point.</td></tr>
+      <tr><td><code>integer</code></td><td>An optional minus sign followed by digits.</td></tr>
+      <tr><td><code>min:n</code>, <code>max:n</code></td><td>The numeric value is at least or at most <code>n</code>.</td></tr>
+      <tr><td><code>range:min,max</code></td><td>The numeric value is inside the inclusive range.</td></tr>
+      <tr><td><code>decimal</code></td><td>A number with a decimal point and at least one decimal digit.</td></tr>
+      <tr><td><code>decimal:n</code></td><td>A number with exactly <code>n</code> decimal digits.</td></tr>
+      <tr><td><code>alpha</code></td><td>ASCII letters only.</td></tr>
+      <tr><td><code>alphanumeric</code></td><td>ASCII letters and digits only.</td></tr>
+      <tr><td><code>alphaSpaces</code></td><td>ASCII letters and whitespace only.</td></tr>
+      <tr><td><code>url</code></td><td>The value can be parsed by the browser's <code>URL</code> constructor.</td></tr>
+      <tr><td><code>phone</code></td><td>Two to 15 digits after spaces, brackets, dashes and plus signs are removed.</td></tr>
+      <tr><td><code>creditcard</code></td><td>13 to 19 digits and a valid Luhn checksum.</td></tr>
+      <tr><td><code>json</code></td><td>The value parses with <code>JSON.parse()</code>.</td></tr>
+      <tr><td><code>date</code></td><td><code>Date.parse()</code> accepts the value.</td></tr>
+      <tr><td><code>dateBefore:selector</code></td><td>The date is earlier than another field or a literal date string.</td></tr>
+      <tr><td><code>dateAfter:selector</code></td><td>The date is later than another field or a literal date string.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    <code>dateBefore</code> and <code>dateAfter</code> first try the argument as a CSS
+    selector; if no element matches, the argument itself is parsed as the comparison date.
+  </p>
+
+  <h2>Custom rules</h2>
+  <p>
+    A rule can be a function instead of a string. It receives the validated element and
+    returns a truthy value when the field is valid.
+  </p>
+  <pre><code class="language-js">OzzValidator.register('#signup-form', {
+  username: [
+    { rule: 'required', message: 'Choose a username.' },
+    {
+      rule: (input) =&gt; input.value.toLowerCase() !== 'admin',
+      message: 'That username is reserved.'
+    }
+  ]
+});</code></pre>
+  <p>
+    For filter fields, the function receives the hidden input, so read
+    <code>OzzForm.Filter.getValue(input.closest('[data-ozz-filter]'))</code> when you
+    need the parsed selection.
+  </p>
+
+  <h2>Repeater fields</h2>
+  <p>
+    Register rules with the base field name. When a repeated input is named
+    <code>links__0__url</code>, the validator looks for the full name first and then for
+    the last segment, <code>url</code>.
+  </p>
+  <pre><code class="language-js">OzzValidator.register('#links-form', {
+  label: [
+    { rule: 'required', message: 'Every link needs a label.' }
+  ],
+  url: [
+    { rule: 'required', message: 'Every link needs a URL.' },
+    { rule: 'url', message: 'Enter a valid URL.' }
+  ]
+});</code></pre>
+  <p>
+    New repeater clones arrive with any copied error state cleared, so each new row starts
+    fresh.
+  </p>
+
+  <h2>Errors and success states</h2>
+  <p>
+    A failed field receives <code>error</code> and <code>is-invalid</code> classes. A
+    <code>div.field-error</code> with the message is inserted directly after the input.
+    A passing field gets <code>success</code> and <code>is-valid</code>, and any previous
+    message is removed.
+  </p>
+  <pre><code class="language-html">&lt;input class="error is-invalid" ...&gt;
+&lt;div class="field-error"&gt;Enter a valid email address.&lt;/div&gt;</code></pre>
+  <p>
+    Filter fields show the state and the error on the visible text input, while the rules
+    read and write the hidden value.
+  </p>
+  <p>
+    Disabled inputs, submit buttons and hidden inputs are skipped. A hidden filter field is
+    the exception, because that is where the real value lives. A field inside a hidden
+    conditional wrapper is disabled and therefore not validated.
+  </p>
+
+  <h2>Submission</h2>
+  <p>
+    The script intercepts regular <code>submit</code> events and
+    <code>htmx:before:request</code>. It validates every input, select, textarea and filter
+    hidden field in the form; if any field fails, the event is cancelled. The check runs
+    again on <code>input</code>, <code>change</code> and filter changes.
+  </p>
+  <p>
+    This is convenience, not a security boundary. The same rules must exist on the server.
+  </p>
+
+  <h2>Manual checks</h2>
+  <pre><code class="language-js">const form = document.querySelector('#signup-form');
+const email = document.querySelector('#email');
+
+const fieldIsValid = OzzValidator.validateField(email);
+const formIsValid  = OzzValidator.validateForm(form);
+
+if (!formIsValid) {
+  console.log('Fix the highlighted fields first.');
+}</code></pre>
+
+  <h2>Events</h2>
+  <table>
+    <thead>
+      <tr><th>Event</th><th><code>detail</code></th><th>When</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>ozzValidator:error</code></td><td><code>message</code></td><td>A field failed a rule.</td></tr>
+      <tr><td><code>ozzValidator:success</code></td><td>None</td><td>A field passed every rule.</td></tr>
+    </tbody>
+  </table>
+  <pre><code class="language-js">document.addEventListener('ozzValidator:error', (event) =&gt; {
+  console.log(event.target.name, event.detail.message);
+});</code></pre>
+
+  <h2>API</h2>
+  <table>
+    <thead>
+      <tr><th>Method</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>OzzValidator.register(selector, rules)</code></td><td>Attach a field-to-rules map to a form selector.</td></tr>
+      <tr><td><code>OzzValidator.validateField(input)</code></td><td>Validate one field and return a boolean.</td></tr>
+      <tr><td><code>OzzValidator.validateForm(form)</code></td><td>Validate every eligible field and return a boolean.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Next steps</h2>
+  <ul>
+    <li><a href="../framework/validation.html">Server-side validation rules</a>.</li>
+    <li><a href="filter-fields.html">Filter fields</a> and their hidden values.</li>
+    <li><a href="events.html">All JavaScript events</a>.</li>
+  </ul>
+</template>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

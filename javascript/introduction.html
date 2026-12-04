@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Introduction · Ozz JavaScript</title>
+  <meta name="description" content="Client-side helpers for Ozz forms: repeaters, filter fields, conditional logic, upload previews and validation.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/docs.css">
+  <script>try{const t=localStorage.getItem('ozz-doc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-page="javascript/introduction" data-root="../">
+<div id="docs-app"></div>
+<template id="page-content">
+  <h1>Introduction</h1>
+  <p class="page-lead">
+    Ozz ships two small browser scripts. <code>ozz-form.js</code> powers repeaters,
+    searchable filter fields, conditional fields and upload previews.
+    <code>ozz-validator.js</code> adds client-side validation on top of the same forms.
+    Both are dependency-free and work with plain HTML.
+  </p>
+
+  <h2>What is included</h2>
+  <table>
+    <thead>
+      <tr><th>Global</th><th>File</th><th>Responsibility</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>OzzForm</code></td>
+        <td><code>assets/js/ozz-form.js</code></td>
+        <td>Repeater rows, filter dropdowns, conditional fields and file previews.</td>
+      </tr>
+      <tr>
+        <td><code>OzzValidator</code></td>
+        <td><code>assets/js/ozz-validator.js</code></td>
+        <td>Rule registration, field validation and form submission checks.</td>
+      </tr>
+    </tbody>
+  </table>
+  <p>
+    They are independent. Load only the form script if you do not need client-side
+    validation, or only the validator if your markup does not use the form widgets.
+  </p>
+
+  <h2>Load the scripts</h2>
+  <p>
+    Include the files in the layout that renders your forms. The <code>defer</code>
+    attribute keeps them out of the parsing path.
+  </p>
+  <pre><code class="language-php">&lt;script src="&lt;?= asset('assets/js/ozz-form.js') ?&gt;" defer&gt;&lt;/script&gt;
+&lt;script src="&lt;?= asset('assets/js/ozz-validator.js') ?&gt;" defer&gt;&lt;/script&gt;</code></pre>
+  <p>
+    With the PHP form builder, closing a form with
+    <code>Form::end(['load_js' =&gt; true])</code> includes the form script for you.
+    Add the validator script to the layout when you want client-side rules.
+  </p>
+  <div class="callout callout--tip">
+    <p>
+      <strong>Server validation is still required.</strong> The scripts improve feedback,
+      but any visitor can disable JavaScript or change the markup. Always run
+      <code>Validate::check()</code> on the server before storing data.
+    </p>
+  </div>
+
+  <h2>How initialization works</h2>
+  <p>
+    On <code>DOMContentLoaded</code>, <code>OzzForm</code> hydrates every form widget in
+    the document and binds one set of delegated listeners. The validator also listens to
+    <code>input</code>, <code>change</code> and <code>submit</code> globally. You do not
+    need to call either script for a normal page load.
+  </p>
+  <p>
+    Both files guard against double inclusion, so a layout and a form partial can load
+    them without creating duplicate listeners.
+  </p>
+
+  <h3>Content added after load</h3>
+  <p>
+    Pass a container to <code>OzzForm.init()</code> after inserting new markup. Existing
+    widgets in that container are skipped, so repeated calls are safe.
+  </p>
+  <pre><code class="language-js">const panel = document.querySelector('#tab-contact');
+panel.innerHTML = responseHtml;
+
+OzzForm.init(panel);</code></pre>
+  <p>
+    HTMX integrations are automatic: <code>OzzForm</code> re-initializes on
+    <code>htmx:after:settle</code> and <code>htmx:history:restore</code>, and it
+    re-hydrates after a bfcache restore through <code>pageshow</code>.
+  </p>
+
+  <h2>Markup contract</h2>
+  <p>
+    The scripts do not require a particular framework. A widget is identified by the
+    classes and data attributes below; all styling is left to your CSS.
+  </p>
+  <table>
+    <thead>
+      <tr><th>Widget</th><th>Identifier</th><th>Details</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Repeater</td>
+        <td><code>.ozz-fm__repeat</code></td>
+        <td>Add, remove, renumber and rename repeated rows.</td>
+      </tr>
+      <tr>
+        <td>Filter field</td>
+        <td><code>[data-ozz-filter]</code></td>
+        <td>Searchable single or multi-select with a hidden value.</td>
+      </tr>
+      <tr>
+        <td>Conditional field</td>
+        <td><code>[data-condition]</code></td>
+        <td>Show, hide, enable, disable or replace options from JSON rules.</td>
+      </tr>
+      <tr>
+        <td>File field</td>
+        <td><code>[data-ozz-file]</code></td>
+        <td>Live image and file previews with removal support.</td>
+      </tr>
+      <tr>
+        <td>Validation</td>
+        <td><code>OzzValidator.register()</code></td>
+        <td>Rules keyed by form selector and field name or id.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>Next steps</h2>
+  <ul>
+    <li><a href="repeaters.html">Repeaters</a> for repeating form rows.</li>
+    <li><a href="filter-fields.html">Filter fields</a> for searchable selections.</li>
+    <li><a href="conditional-fields.html">Conditional fields</a> for dependent inputs.</li>
+    <li><a href="file-previews.html">File previews</a> for uploads.</li>
+    <li><a href="validation.html">Validation</a> for client-side rules.</li>
+  </ul>
+</template>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

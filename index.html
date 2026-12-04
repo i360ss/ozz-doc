@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Ozz Documentation · Framework &amp; CMS</title>
-  <meta name="description" content="Documentation for Ozz, a small PHP micro framework with a schema-driven CMS built in.">
+  <title>Ozz Documentation · Framework, CMS &amp; JavaScript</title>
+  <meta name="description" content="Documentation for Ozz, a small PHP micro framework with a schema-driven CMS and dependency-free JavaScript form helpers.">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -29,6 +29,7 @@
     <nav class="landing__nav-links" aria-label="Documentation">
       <a href="framework/introduction.html">Framework</a>
       <a href="cms/introduction.html">CMS</a>
+      <a href="javascript/introduction.html">JavaScript</a>
       <a href="framework/installation.html">Install</a>
       <a href="framework/helpers.html">Reference</a>
     </nav>
@@ -43,11 +44,13 @@
   <main>
     <section class="landing__hero">
       <div>
-        <span class="landing__eyebrow">PHP 8 · Zero dependencies · Built-in CMS</span>
+        <span class="landing__eyebrow">PHP 8 · Zero dependencies · CMS &amp; browser helpers</span>
         <h1>Small framework.<br><em>Complete CMS.</em></h1>
         <p>
           Ozz is a lightweight PHP micro framework for people who want routing,
           views, auth, forms, files and a real content editor without a heavy stack.
+          Its JavaScript helpers add repeaters, conditional fields and validation
+          to the same markup.
         </p>
         <div class="landing__cta">
           <a class="btn btn--primary" href="framework/installation.html">Get started</a>
@@ -78,8 +81,8 @@ Router::post('/contact', [ContactController::class, 'send']);</code></pre>
     <section class="landing__section">
       <div class="landing__section-head">
         <div>
-          <h2>Two guides, one framework</h2>
-          <p>Start with the framework, then add the content layer when you need it.</p>
+          <h2>Three guides, one framework</h2>
+          <p>Start with the framework, add the content layer, then enhance forms in the browser.</p>
         </div>
       </div>
       <div class="landing__cards">
@@ -114,6 +117,22 @@ Router::post('/contact', [ContactController::class, 'send']);</code></pre>
             <span>Entries</span>
           </div>
           <span class="landing-card__link">Read the CMS guide →</span>
+        </a>
+        <a class="landing-card" href="javascript/introduction.html">
+          <span class="landing-card__kicker">Guide 03</span>
+          <h3>JavaScript</h3>
+          <p>
+            Add repeaters, searchable filters, conditional fields, upload previews
+            and client-side validation to the forms you already render.
+          </p>
+          <div class="landing-card__list">
+            <span>Repeaters</span>
+            <span>Filters</span>
+            <span>Conditions</span>
+            <span>Previews</span>
+            <span>Validation</span>
+          </div>
+          <span class="landing-card__link">Read the JavaScript guide →</span>
         </a>
       </div>
     </section>
@@ -179,10 +198,11 @@ php ozz serve</code></pre>
   </main>
 
   <footer class="landing__footer">
-    <span>Ozz Framework &amp; CMS documentation · MIT licensed</span>
+    <span>Ozz Framework, CMS &amp; JavaScript documentation · MIT licensed</span>
     <span>
       <a href="framework/introduction.html">Framework</a> ·
       <a href="cms/introduction.html">CMS</a> ·
+      <a href="javascript/introduction.html">JavaScript</a> ·
       <a href="https://github.com/i360ss/ozz-doc" target="_blank" rel="noopener">GitHub</a>
     </span>
   </footer>

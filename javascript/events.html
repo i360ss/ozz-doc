@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Events · Ozz JavaScript</title>
+  <meta name="description" content="DOM events emitted by Ozz form widgets and validator, with payload details and lifecycle hooks.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/docs.css">
+  <script>try{const t=localStorage.getItem('ozz-doc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-page="javascript/events" data-root="../">
+<div id="docs-app"></div>
+<template id="page-content">
+  <h1>Events</h1>
+  <p class="page-lead">
+    Every form widget emits a small set of bubbling events. They are the supported way to
+    react to added rows, changed filter values and validation results without patching the
+    scripts.
+  </p>
+
+  <h2>Form events</h2>
+  <table>
+    <thead>
+      <tr><th>Event</th><th>Dispatched on</th><th><code>detail</code></th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>ozzRepeater:add</code></td>
+        <td>The repeater element</td>
+        <td><code>item</code>, <code>repeater</code>, <code>index</code></td>
+      </tr>
+      <tr>
+        <td><code>ozzRepeater:delete</code></td>
+        <td>The repeater element</td>
+        <td><code>deletedItem</code>, <code>repeater</code>, <code>remainingCount</code></td>
+      </tr>
+      <tr>
+        <td><code>ozzRepeater:reindex</code></td>
+        <td>The repeater element</td>
+        <td><code>repeater</code>, <code>total</code></td>
+      </tr>
+      <tr>
+        <td><code>ozzFilter:change</code></td>
+        <td>The hidden filter input</td>
+        <td><code>value</code></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>
+    All events bubble, so a single listener on <code>document</code> covers every form on
+    the page, including future repeater rows.
+  </p>
+
+  <h2>Repeater order</h2>
+  <p>
+    When a row is added, the clone is inserted, names and numbers are rebuilt
+    (<code>ozzRepeater:reindex</code>), and then <code>ozzRepeater:add</code> fires. Nested
+    widgets in the clone have already been initialized by the time your listener runs.
+  </p>
+  <p>
+    Deleting a row fires <code>ozzRepeater:delete</code> before the row is removed. After
+    removal, <code>ozzRepeater:reindex</code> fires again. <code>remainingCount</code> is
+    the count after the row is gone.
+  </p>
+  <pre><code class="language-js">document.addEventListener('ozzRepeater:reindex', (event) =&gt; {
+  const { total } = event.detail;
+  const counter = document.querySelector('[data-row-count]');
+
+  if (counter) counter.textContent = total;
+});</code></pre>
+
+  <h2>Filter changes</h2>
+  <p>
+    The hidden input receives both a native <code>change</code> and
+    <code>ozzFilter:change</code>. Use the custom event when you need the parsed value;
+    use the native event when other code already listens for form changes.
+  </p>
+  <pre><code class="language-js">document.addEventListener('ozzFilter:change', (event) =&gt; {
+  const { value } = event.detail;
+
+  // Single:   "guides"
+  // Multiple: "php,js"
+  console.log(event.target.name, value);
+});</code></pre>
+
+  <h2>Validation events</h2>
+  <table>
+    <thead>
+      <tr><th>Event</th><th>Dispatched on</th><th><code>detail</code></th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>ozzValidator:error</code></td><td>The visible field</td><td><code>message</code></td></tr>
+      <tr><td><code>ozzValidator:success</code></td><td>The visible field</td><td>None</td></tr>
+    </tbody>
+  </table>
+  <pre><code class="language-js">document.addEventListener('ozzValidator:error', (event) =&gt; {
+  const field = event.target;
+  const message = event.detail.message;
+
+  console.log(`${field.name}: ${message}`);
+});</code></pre>
+  <p>
+    For filter fields the event target is the visible text input, not the hidden value.
+  </p>
+
+  <h2>Native events</h2>
+  <p>
+    The widgets rely on normal browser events, so they also emit or listen to:
+  </p>
+  <table>
+    <thead>
+      <tr><th>Event</th><th>Used for</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>input</code></td><td>Filtering options, conditional re-evaluation, live validation and repeater titles.</td></tr>
+      <tr><td><code>change</code></td><td>File selection, conditional re-evaluation, filter values, validation and repeater titles.</td></tr>
+      <tr><td><code>submit</code></td><td>Whole-form validation before a regular submission.</td></tr>
+      <tr><td><code>focusin</code>, <code>focusout</code></td><td>Opening and settling filter dropdowns.</td></tr>
+      <tr><td><code>click</code></td><td>Add, remove, collapse and option selection.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Lifecycle</h2>
+  <p>
+    <code>OzzForm</code> initializes itself once and hooks into framework and browser
+    lifecycle events:
+  </p>
+  <table>
+    <thead>
+      <tr><th>Trigger</th><th>Result</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>DOMContentLoaded</code></td>
+        <td>Binds global listeners and hydrates the whole document.</td>
+      </tr>
+      <tr>
+        <td><code>htmx:after:settle</code></td>
+        <td>Initializes the newly settled HTMX element.</td>
+      </tr>
+      <tr>
+        <td><code>htmx:history:restore</code></td>
+        <td>Clears hydration flags and initializes the restored element again.</td>
+      </tr>
+      <tr>
+        <td><code>pageshow</code> with <code>persisted</code></td>
+        <td>Re-initializes the body after a browser back/forward cache restore.</td>
+      </tr>
+      <tr>
+        <td><code>ozzRepeater:add</code></td>
+        <td>Initializes filters, conditions and file fields inside the new row.</td>
+      </tr>
+    </tbody>
+  </table>
+  <p>
+    For content inserted by your own code, call <code>OzzForm.init(scope)</code>. The
+    validator does not need per-element initialization; its listeners are delegated and
+    rules are registered by form selector.
+  </p>
+
+  <h2>Example: a live summary</h2>
+  <pre><code class="language-js">const summary = document.querySelector('#form-summary');
+
+function updateSummary() {
+  const rows = document.querySelectorAll('.ozz-fm__repeat-fields').length;
+  const tags = document.querySelector('[name="tags"]')?.value || '';
+
+  summary.textContent = `${rows} row(s) · tags: ${tags || 'none'}`;
+}
+
+document.addEventListener('ozzRepeater:add', updateSummary);
+document.addEventListener('ozzRepeater:delete', updateSummary);
+document.addEventListener('ozzFilter:change', updateSummary);
+updateSummary();</code></pre>
+
+  <h2>Next steps</h2>
+  <ul>
+    <li><a href="api.html">JavaScript API reference</a>.</li>
+    <li><a href="validation.html">Validation events and rules</a>.</li>
+    <li><a href="repeaters.html">Repeater behavior</a>.</li>
+  </ul>
+</template>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

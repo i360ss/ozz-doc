@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Repeaters · Ozz JavaScript</title>
+  <meta name="description" content="Add, remove and reindex repeating form rows with the Ozz repeater script.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/docs.css">
+  <script>try{const t=localStorage.getItem('ozz-doc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-page="javascript/repeaters" data-root="../">
+<div id="docs-app"></div>
+<template id="page-content">
+  <h1>Repeaters</h1>
+  <p class="page-lead">
+    A repeater clones a row template, renumbers the rows and rewrites field names so the
+    submitted data is a clean list. Rows can be collapsed, removed and limited in number
+    without a page reload.
+  </p>
+
+  <h2>Markup</h2>
+  <p>
+    The form builder generates this structure. The same markup can be written by hand
+    when you are not using the builder.
+  </p>
+  <pre><code class="language-html">&lt;div class="ozz-fm__repeat" data-rpt="links" data-ozz-repeat-max="5"&gt;
+  &lt;div class="ozz-fm__repeat-wrapper"&gt;
+    &lt;template class="repeat-template"&gt;
+      &lt;div class="ozz-fm__repeat-fields"&gt;
+        &lt;div class="ozz-fm__repeat-head"&gt;
+          &lt;span class="ozz-fm__repeat-number"&gt;1&lt;/span&gt;
+          &lt;span class="ozz-fm__repeat-title"&gt;&lt;/span&gt;
+          &lt;button type="button" class="ozz-fm__repeat-remove"&gt;Remove&lt;/button&gt;
+        &lt;/div&gt;
+        &lt;div class="ozz-fm__repeat-body"&gt;
+          &lt;input type="text" name="links__0__label"&gt;
+          &lt;input type="url"  name="links__0__url"&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/template&gt;
+  &lt;/div&gt;
+  &lt;button type="button" class="ozz-fm__repeat-add"&gt;+ Add link&lt;/button&gt;
+&lt;/div&gt;</code></pre>
+
+  <table>
+    <thead>
+      <tr><th>Part</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>data-rpt</code></td><td>Base field name used when rows are renamed, for example <code>links</code>.</td></tr>
+      <tr><td><code>data-ozz-repeat-max</code></td><td>Maximum number of rows. Omit the attribute for no limit. A value of <code>0</code> blocks adding immediately.</td></tr>
+      <tr><td><code>.repeat-template</code></td><td>A real <code>&lt;template&gt;</code> element. Its first element child is cloned.</td></tr>
+      <tr><td><code>.ozz-fm__repeat-fields</code></td><td>One row. Every row sits directly inside the wrapper.</td></tr>
+      <tr><td><code>.ozz-fm__repeat-head</code></td><td>Click to collapse or expand the row body.</td></tr>
+      <tr><td><code>.ozz-fm__repeat-number</code></td><td>Updated to the row position after add and delete.</td></tr>
+      <tr><td><code>.ozz-fm__repeat-title</code></td><td>Filled from the first text, email, textarea or select field in the row.</td></tr>
+      <tr><td><code>.ozz-fm__repeat-add</code>, <code>.ozz-fm__repeat-remove</code></td><td>Add and delete triggers. They can be anywhere inside the row or repeater.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout callout--note">
+    <p>
+      Start with one real row (or none, if the template should be the only source). The
+      template itself is never submitted; it only exists to be cloned.
+    </p>
+  </div>
+
+  <h2>Field names</h2>
+  <p>
+    For a normal repeater, the last segment of <code>data-rpt</code> and the current row
+    index are used to rebuild every field name. Rows are renumbered from zero after each
+    change:
+  </p>
+  <pre><code class="language-text">links__0__label
+links__0__url
+links__1__label
+links__1__url</code></pre>
+  <p>
+    The script also updates <code>data-field-name</code> attributes and the
+    <code>data-ozz-embed</code> target used by file previews. On the server,
+    <code>normalize_form_data()</code> converts the flattened names back into nested
+    arrays; see <a href="../framework/forms.html">Forms</a>.
+  </p>
+
+  <h2>Single-value repeaters</h2>
+  <p>
+    Add the <code>single</code> class to repeat one field without a nested list. A single
+    repeater only updates its numbers; field names stay unchanged. The form builder uses
+    this mode for the <code>repeat</code> option on a normal field.
+  </p>
+  <pre><code class="language-html">&lt;div class="ozz-fm__repeat single" data-rpt="tags"&gt;
+  &lt;div class="ozz-fm__repeat-wrapper"&gt;
+    &lt;template class="repeat-template"&gt;
+      &lt;div class="ozz-fm__repeat-fields"&gt;
+        &lt;span class="ozz-fm__repeat-number"&gt;1&lt;/span&gt;
+        &lt;input type="text" name="tags[]"&gt;
+      &lt;/div&gt;
+    &lt;/template&gt;
+  &lt;/div&gt;
+  &lt;button type="button" class="ozz-fm__repeat-add"&gt;Add tag&lt;/button&gt;
+&lt;/div&gt;</code></pre>
+
+  <h2>Behavior</h2>
+  <ul>
+    <li>Clones are expanded, cleared of titles, errors and filter state, and renumbered.</li>
+    <li>New clones are passed to <code>OzzForm.init()</code>, so nested filters, conditions and uploads work immediately.</li>
+    <li>Delete adds a <code>removing</code> class, waits for the row transition, then removes the row and reindexes the list.</li>
+    <li>An add attempt at the limit is ignored and disables the add button.</li>
+    <li>A row body and its header get a <code>close</code> class when collapsed.</li>
+  </ul>
+
+  <h2>Events</h2>
+  <table>
+    <thead>
+      <tr><th>Event</th><th><code>detail</code></th><th>When</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>ozzRepeater:add</code></td>
+        <td><code>item</code>, <code>repeater</code>, <code>index</code></td>
+        <td>A clone has been inserted and names have been rebuilt.</td>
+      </tr>
+      <tr>
+        <td><code>ozzRepeater:delete</code></td>
+        <td><code>deletedItem</code>, <code>repeater</code>, <code>remainingCount</code></td>
+        <td>The row is about to be removed.</td>
+      </tr>
+      <tr>
+        <td><code>ozzRepeater:reindex</code></td>
+        <td><code>repeater</code>, <code>total</code></td>
+        <td>Numbers and names have been recalculated.</td>
+      </tr>
+    </tbody>
+  </table>
+  <pre><code class="language-js">document.addEventListener('ozzRepeater:add', (event) =&gt; {
+  const { item, index } = event.detail;
+  const firstInput = item.querySelector('input');
+
+  firstInput?.focus();
+  console.log(`Added row ${index + 1}`);
+});</code></pre>
+
+  <h2>API</h2>
+  <table>
+    <thead>
+      <tr><th>Method</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>OzzForm.Repeater.addItem(trigger)</code></td><td>Add a row from any element inside the repeater.</td></tr>
+      <tr><td><code>OzzForm.Repeater.deleteItem(trigger)</code></td><td>Remove the row that contains the trigger.</td></tr>
+      <tr><td><code>OzzForm.Repeater.renameFields(scope)</code></td><td>Recompute numbers and names, optionally inside one wrapper.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Next steps</h2>
+  <ul>
+    <li><a href="filter-fields.html">Filter fields</a> for searchable selects.</li>
+    <li><a href="conditional-fields.html">Conditional fields</a> for dependent rows.</li>
+    <li><a href="../framework/forms.html">PHP form builder and repeaters</a>.</li>
+  </ul>
+</template>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>API Reference · Ozz JavaScript</title>
+  <meta name="description" content="Reference for the OzzForm and OzzValidator globals, module methods, utilities and integration patterns.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/docs.css">
+  <script>try{const t=localStorage.getItem('ozz-doc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-page="javascript/api" data-root="../">
+<div id="docs-app"></div>
+<template id="page-content">
+  <h1>API Reference</h1>
+  <p class="page-lead">
+    Both scripts expose a single global. The public surface is intentionally small:
+    initialize a scope, call an operation on a widget, and read or update a filter's
+    options.
+  </p>
+
+  <h2>Globals</h2>
+  <table>
+    <thead>
+      <tr><th>Global</th><th>Exposed by</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>OzzForm</code></td><td><code>ozz-form.js</code></td><td>Initialization, utilities and the four form modules.</td></tr>
+      <tr><td><code>OzzValidator</code></td><td><code>ozz-validator.js</code></td><td>Rule registration and manual validation.</td></tr>
+    </tbody>
+  </table>
+
+  <h2><code>OzzForm</code></h2>
+  <table>
+    <thead>
+      <tr><th>Member</th><th>Type</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>OzzForm.init(scope)</code></td><td>Function</td><td>Hydrate every widget in <code>scope</code>. Defaults to <code>document</code>.</td></tr>
+      <tr><td><code>OzzForm.Utils</code></td><td>Object</td><td>Small helpers used by the modules.</td></tr>
+      <tr><td><code>OzzForm.Repeater</code></td><td>Object</td><td>Add, remove and reindex repeated rows.</td></tr>
+      <tr><td><code>OzzForm.Filter</code></td><td>Object</td><td>Hydrate, update and read filter fields.</td></tr>
+      <tr><td><code>OzzForm.Conditional</code></td><td>Object</td><td>Evaluate and apply JSON conditions.</td></tr>
+      <tr><td><code>OzzForm.FileUpload</code></td><td>Object</td><td>Hydrate file preview fields.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Initialization scope</h3>
+  <p>
+    <code>init()</code> accepts the document or any element. Passing the element itself
+    works even when that element is the widget rather than a container.
+  </p>
+  <pre><code class="language-js">// Whole document
+OzzForm.init();
+
+// One inserted panel
+const panel = document.querySelector('#shipping-panel');
+OzzForm.init(panel);</code></pre>
+  <p>
+    Repeater behavior is delegated, so no per-row setup is required. Filter, conditional
+    and file widgets store a hydration flag and are skipped on repeated calls. The flag is
+    cleared for repeater clones before initialization.
+  </p>
+
+  <h2><code>OzzForm.Utils</code></h2>
+  <table>
+    <thead>
+      <tr><th>Method</th><th>Returns</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>toggleClass(el, className)</code></td><td>Nothing</td><td>Toggle a class, ignoring a missing element.</td></tr>
+      <tr><td><code>randomString(length)</code></td><td>String</td><td>Generate an ID suffix. Default length is 5.</td></tr>
+      <tr><td><code>escapeHTML(value)</code></td><td>String</td><td>Escape <code>&amp;</code>, <code>&lt;</code>, <code>&gt;</code>, quotes and apostrophes.</td></tr>
+      <tr><td><code>dispatch(el, name, detail)</code></td><td>Nothing</td><td>Dispatch a bubbling <code>CustomEvent</code>.</td></tr>
+    </tbody>
+  </table>
+  <pre><code class="language-js">OzzForm.Utils.dispatch(document.querySelector('#form'), 'form:ready', {
+  source: 'checkout'
+});</code></pre>
+
+  <h2><code>OzzForm.Repeater</code></h2>
+  <table>
+    <thead>
+      <tr><th>Method</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>addItem(trigger)</code></td><td>Clone the template and append a row. The trigger can be the add button or any element inside the repeater.</td></tr>
+      <tr><td><code>deleteItem(trigger)</code></td><td>Animate out and remove the row that contains the trigger.</td></tr>
+      <tr><td><code>renameFields(scope)</code></td><td>Recalculate numbers and names, optionally inside one wrapper.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    <code>max</code> is read from <code>data-ozz-repeat-max</code> on the repeater. Calling
+    <code>addItem()</code> still respects the limit.
+  </p>
+
+  <h2><code>OzzForm.Filter</code></h2>
+  <table>
+    <thead>
+      <tr><th>Method</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>init(scope)</code></td><td>Hydrate filter fields in a scope.</td></tr>
+      <tr><td><code>reinit(scope)</code></td><td>Clear the hydration flag and hydrate again.</td></tr>
+      <tr><td><code>updateOptions(field, options, preserve)</code></td><td>Replace options. Each item is <code>{ value, text }</code>.</td></tr>
+      <tr><td><code>getValue(field)</code></td><td>Return a string, an array or <code>null</code>.</td></tr>
+    </tbody>
+  </table>
+  <pre><code class="language-js">const country = document.querySelector('[data-ozz-filter]');
+
+OzzForm.Filter.updateOptions(country, [
+  { value: 'gb', text: 'United Kingdom' },
+  { value: 'de', text: 'Germany' }
+], false);
+
+const value = OzzForm.Filter.getValue(country);</code></pre>
+  <p>
+    When <code>preserve</code> is <code>true</code>, a current hidden value that still
+    exists in the new list stays selected. After hydration the field also exposes
+    <code>field.updateOptions(options, preserve)</code>.
+  </p>
+
+  <h2><code>OzzForm.Conditional</code></h2>
+  <table>
+    <thead>
+      <tr><th>Method</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>init(scope)</code></td><td>Hydrate elements with <code>data-condition</code>.</td></tr>
+      <tr><td><code>evaluate(data, target)</code></td><td>Evaluate a condition object and return a boolean.</td></tr>
+      <tr><td><code>findSourceElements(name, target)</code></td><td>Find a source field, scoped to the same repeater row first.</td></tr>
+      <tr><td><code>getFieldValue(name, target)</code></td><td>Read the source value with filter, select, checkbox and radio handling.</td></tr>
+      <tr><td><code>evaluateAndApply(target, data, initial)</code></td><td>Evaluate and run the configured action. <code>initial</code> preserves filter options on load.</td></tr>
+    </tbody>
+  </table>
+
+  <h2><code>OzzForm.FileUpload</code></h2>
+  <table>
+    <thead>
+      <tr><th>Method</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>init(scope)</code></td><td>Hydrate <code>[data-ozz-file]</code> inputs that have a matching embed container.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    Other properties on this object start with an underscore and are implementation
+    details. Use the documented attributes and events instead.
+  </p>
+
+  <h2><code>OzzValidator</code></h2>
+  <table>
+    <thead>
+      <tr><th>Method</th><th>Returns</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>register(selector, rules)</code></td><td>Nothing</td><td>Attach a rules map to every form matching the selector.</td></tr>
+      <tr><td><code>validateField(input)</code></td><td>Boolean</td><td>Validate one field and update its state.</td></tr>
+      <tr><td><code>validateForm(form)</code></td><td>Boolean</td><td>Validate every eligible field in the form.</td></tr>
+    </tbody>
+  </table>
+  <pre><code class="language-js">OzzValidator.register('#profile-form', {
+  display_name: [
+    { rule: 'required', message: 'A display name is required.' },
+    { rule: 'minlength:2', message: 'Use at least 2 characters.' }
+  ]
+});
+
+if (!OzzValidator.validateForm(document.querySelector('#profile-form'))) {
+  return;
+}</code></pre>
+  <p>
+    Registering the same selector again replaces its previous rule map. Calling
+    <code>validateField()</code> on a field without rules clears any existing error state
+    and returns <code>true</code>.
+  </p>
+
+  <h2>Integration patterns</h2>
+  <h3>Load a form asynchronously</h3>
+  <pre><code class="language-js">async function openStep(url) {
+  const response = await fetch(url);
+  const panel = document.querySelector('#step-panel');
+
+  panel.innerHTML = await response.text();
+  OzzForm.init(panel);
+
+  if (window.htmx) htmx.process(panel);
+}</code></pre>
+  <p>
+    Register validator rules once for the form selector. They remain active for any form
+    that matches it, including markup inserted later.
+  </p>
+
+  <h3>Use your own add button</h3>
+  <pre><code class="language-js">const button = document.querySelector('#add-link');
+
+button.addEventListener('click', () =&gt; {
+  OzzForm.Repeater.addItem(button);
+});</code></pre>
+
+  <h3>Dispatch your own event</h3>
+  <pre><code class="language-js">OzzForm.Utils.dispatch(form, 'checkout:updated', {
+  step: 2,
+  valid: OzzValidator.validateForm(form)
+});</code></pre>
+
+  <h2>Next steps</h2>
+  <ul>
+    <li><a href="events.html">Event reference</a>.</li>
+    <li><a href="validation.html">Validation rules</a>.</li>
+    <li><a href="../framework/forms.html">PHP form builder</a>.</li>
+  </ul>
+</template>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

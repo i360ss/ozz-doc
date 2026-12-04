@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>File Previews · Ozz JavaScript</title>
+  <meta name="description" content="Live image and file previews for upload fields, with existing files and removal support.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/docs.css">
+  <script>try{const t=localStorage.getItem('ozz-doc-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-page="javascript/file-previews" data-root="../">
+<div id="docs-app"></div>
+<template id="page-content">
+  <h1>File Previews</h1>
+  <p class="page-lead">
+    The file module shows selected images and documents before the form is submitted. It
+    also renders files that are already stored on the server, lets the user remove them,
+    and enforces a maximum number of files.
+  </p>
+
+  <h2>Markup</h2>
+  <p>
+    The input must have a <code>name</code>. The preview container points at that name
+    with <code>data-ozz-embed</code>.
+  </p>
+  <pre><code class="language-html">&lt;input type="file"
+       name="gallery"
+       multiple
+       data-ozz-file
+       data-ozz-max-files="5"
+       data-file-value='["/uploads/one.jpg","/uploads/two.jpg"]'&gt;
+
+&lt;div class="ozz-preview-grid" data-ozz-embed="gallery"&gt;&lt;/div&gt;</code></pre>
+
+  <table>
+    <thead>
+      <tr><th>Attribute</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>data-ozz-file</code></td><td>Marks the file input for preview handling.</td></tr>
+      <tr><td><code>name</code></td><td>Matches the <code>data-ozz-embed</code> value.</td></tr>
+      <tr><td><code>data-ozz-max-files</code></td><td>A positive limit across existing and newly selected files. Omit it for no cap.</td></tr>
+      <tr><td><code>data-file-value</code></td><td>JSON array of already uploaded file URLs.</td></tr>
+      <tr><td><code>data-ozz-embed</code></td><td>The container that receives preview items. It must exist when the field is initialized.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout callout--note">
+    <p>
+      <strong>The embed container is required.</strong> Without a matching
+      <code>[data-ozz-embed]</code>, the file input is left untouched and no previews are
+      rendered.
+    </p>
+  </div>
+
+  <h2>What is rendered</h2>
+  <p>
+    Every existing or selected file becomes an <code>.ozz-preview-item</code> with a
+    remove button. Images use an object URL and an <code>.ozz-preview-img</code> element;
+    other files use a card with the file name and size.
+  </p>
+  <pre><code class="language-html">&lt;div class="ozz-preview-item" data-ozz-item-id="..." data-ozz-existing="false"&gt;
+  &lt;img class="ozz-preview-img" src="blob:..." alt="report.pdf"&gt;
+  &lt;button type="button" class="ozz-remove-btn"&gt;&amp;times;&lt;/button&gt;
+&lt;/div&gt;</code></pre>
+  <table>
+    <thead>
+      <tr><th>Class</th><th>Use</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>.ozz-preview-item</code></td><td>One preview tile, existing or new.</td></tr>
+      <tr><td><code>.ozz-preview-img</code></td><td>Image preview.</td></tr>
+      <tr><td><code>.ozz-preview-file-card</code></td><td>Non-image file card.</td></tr>
+      <tr><td><code>.ozz-file-name</code>, <code>.ozz-file-size</code></td><td>Name and size inside the file card.</td></tr>
+      <tr><td><code>.ozz-remove-btn</code></td><td>Remove button on each tile.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    The script only manages markup. Add your own grid, aspect ratio, hover state and
+    button styles for these classes.
+  </p>
+
+  <h2>Adding files</h2>
+  <p>
+    Selecting files does not replace earlier choices. The script tracks each file, rebuilds
+    the input's <code>FileList</code> with <code>DataTransfer</code>, and re-renders the
+    previews. If the selection would exceed <code>data-ozz-max-files</code>, only the
+    remaining slots are kept. If no slots remain, an alert explains the limit.
+  </p>
+  <p>
+    The field keeps its normal name, so a regular multipart form submission still sends
+    the files. No extra request format is required.
+  </p>
+
+  <h2>Removing files</h2>
+  <p>
+    Removing a newly selected file drops it from the tracked list and from the input.
+    Removing an existing file appends a hidden input next to the preview container:
+  </p>
+  <pre><code class="language-html">&lt;input type="hidden" name="removed_gallery" value="/uploads/one.jpg"&gt;</code></pre>
+  <p>
+    The server can read these fields and delete the referenced files. The name is always
+    <code>removed_</code> followed by the original input name, so a repeater field named
+    <code>items__0__photo</code> produces <code>removed_items__0__photo</code>.
+  </p>
+
+  <h2>Repopulating a form</h2>
+  <p>
+    When editing an existing record, pass the stored URLs as JSON:
+  </p>
+  <pre><code class="language-php">$urls = array_map(fn ($file) =&gt; asset($file), $record['gallery']);
+
+&lt;input type="file" name="gallery" multiple data-ozz-file
+       data-file-value="&lt;?= esc_attr(json_encode($urls)) ?&gt;"&gt;</code></pre>
+  <p>
+    This is exactly what the CMS media field does behind the scenes. Existing files are
+    shown first, followed by newly selected ones.
+  </p>
+
+  <h2>Events and re-initialization</h2>
+  <p>
+    The form script listens to native <code>change</code> events. After a removal it
+    dispatches one more <code>change</code> event with
+    <code>detail.ozzBypass = true</code>; the handler ignores that event to avoid a loop.
+    You can listen for changes normally to update counters or enable a submit button.
+  </p>
+  <pre><code class="language-js">const input = document.querySelector('[data-ozz-file]');
+
+input.addEventListener('change', () =&gt; {
+  console.log(input.files.length, 'file(s) selected');
+});</code></pre>
+  <p>
+    When inserting a file field after page load, call
+    <code>OzzForm.init(scope)</code> once the embed container exists.
+  </p>
+
+  <h2>API</h2>
+  <table>
+    <thead>
+      <tr><th>Method</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>OzzForm.FileUpload.init(scope)</code></td><td>Hydrate file fields inside a container.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    The returned <code>OzzForm.FileUpload</code> object also exposes the internal
+    <code>_render</code>, <code>_syncInput</code> and <code>_onRemoveClick</code> helpers.
+    Prefer the events and the normal markup contract; those underscore methods are
+    implementation details and may change.
+  </p>
+
+  <h2>Next steps</h2>
+  <ul>
+    <li><a href="../framework/files.html">Server-side upload validation and storage</a>.</li>
+    <li><a href="../cms/media.html">The CMS media library and picker</a>.</li>
+    <li><a href="validation.html">Required file validation</a>.</li>
+  </ul>
+</template>
+<script src="../assets/docs.js"></script>
+</body>
+</html>
