@@ -21,7 +21,7 @@ Router::get('/', function(){
     'caption' => 'A simplest and light-weight PHP micro framework with built-in CMS',
     'button' => [
       'text' => 'Documentation',
-      'link' => '/docs/'
+      'link' => '#'
     ]
   ];
 

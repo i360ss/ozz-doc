@@ -41,8 +41,7 @@
                 "issues": "https://github.com/i360ss/ozz-core/issues",
                 "source": "https://github.com/i360ss/ozz-core/tree/1.4.7"
             },
-            "time": "2026-12-02T18:47:30+00:00",
-            "published-time": "2026-12-03T05:48:55+00:00"
+            "time": "2026-12-02T18:47:30+00:00"
         },
         {
             "name": "phpmailer/phpmailer",
@@ -309,5 +308,5 @@
     "prefer-lowest": false,
     "platform": {},
     "platform-dev": {},
-    "plugin-api-version": "2.11.0"
+    "plugin-api-version": "2.9.0"
 }
