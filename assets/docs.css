@@ -815,7 +815,7 @@ kbd, .kbd {
 .btn--primary:hover { background: var(--accent-strong); border-color: var(--accent-strong); color: #081020; }
 html[data-theme="light"] .btn--primary { color: #fff; }
 .btn--ghost { background: transparent; }
-.landing__code { position: relative; }
+.landing__code { position: relative; width: 100%; overflow-x: auto; }
 .landing__code .code-block { margin: 0; box-shadow: var(--shadow); }
 .landing__code .code-block pre { font-size: 12.5px; line-height: 1.7; }
 .landing__code-glow { position: absolute; inset: -20% -10%; z-index: -1; background: radial-gradient(circle at 60% 40%, var(--accent-soft), transparent 62%); filter: blur(20px); }

@@ -37,20 +37,18 @@
       <button type="button" class="icon-btn" id="landing-theme" aria-label="Toggle theme">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
       </button>
-      <a class="btn btn--primary" href="framework/introduction.html">Read the docs</a>
+      <a class="btn btn--primary" href="framework/introduction.html">Docs</a>
     </div>
   </header>
 
   <main>
     <section class="landing__hero">
       <div>
-        <span class="landing__eyebrow">PHP 8 · Zero dependencies · CMS &amp; browser helpers</span>
-        <h1>Small framework.<br><em>Complete CMS.</em></h1>
+        <span class="landing__eyebrow">PHP 8 · Zero dependencies · Built-in CMS</span>
+        <h1>Lightweight PHP framework with <em>Built-in CMS.</em></h1>
         <p>
           Ozz is a lightweight PHP micro framework built around a compact core and a
-          full application stack. Start with one route, then grow into large,
-          content-heavy applications without changing frameworks. Its JavaScript helpers
-          add repeaters, conditional fields and validation to the same forms.
+          full application stack.
         </p>
         <div class="landing__cta">
           <a class="btn btn--primary" href="framework/installation.html">Get started</a>
@@ -64,16 +62,16 @@
             <span class="dots"><i></i><i></i><i></i></span>
             <span class="code-lang">php</span>
           </div>
-          <pre><code class="language-php">use Ozz\Core\Router;
-use Ozz\Core\Request;
+          <pre><code class="language-php"><span class="tok-keyword">use</span> Ozz\Core\Router;
+<span class="tok-keyword">use</span> Ozz\Core\Request;
 
-Router::get('/hello/{name}', function (Request $request) {
-  return view('hello', [
-    'name' =&gt; $request-&gt;urlParam('name'),
+Router::<span class="tok-function">get</span>(<span class="tok-string">'/blog/{slug}'</span>, <span class="tok-keyword">function</span> (Request <span class="tok-variable">$request</span>) {
+  <span class="tok-variable">$post</span> = <span class="tok-function">get_post</span>(<span class="tok-variable">$request</span>-&gt;<span class="tok-function">urlParam</span>(<span class="tok-string">'slug'</span>), [
+    <span class="tok-string">'post_type'</span> =&gt; <span class="tok-string">'blog'</span>,
   ]);
-});
 
-Router::post('/contact', [ContactController::class, 'send']);</code></pre>
+  <span class="tok-keyword">return</span> <span class="tok-function">view</span>(<span class="tok-string">'blog/single'</span>, [<span class="tok-string">'post'</span> =&gt; <span class="tok-variable">$post</span>]);
+});</code></pre>
         </div>
       </div>
     </section>
@@ -82,7 +80,6 @@ Router::post('/contact', [ContactController::class, 'send']);</code></pre>
       <div class="landing__section-head">
         <div>
           <h2>Three guides, one framework</h2>
-          <p>Start with the framework, add the content layer, then enhance forms in the browser.</p>
         </div>
       </div>
       <div class="landing__cards">
