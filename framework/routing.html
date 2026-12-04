@@ -207,8 +207,8 @@ $request-&gt;method();        // "get"</code></pre>
 
   <h2>Organizing routes</h2>
   <p>
-    For small applications, keep everything in <code>app/Route.php</code>. As the file
-    grows, split route files by feature and require them:
+    Start with everything in <code>app/Route.php</code>. As the file grows, split route
+    files by feature and require them:
   </p>
   <pre><code class="language-php">// app/Route.php
 require APP_DIR.'routes/web.php';

@@ -14,9 +14,9 @@
 <template id="page-content">
   <h1>Introduction</h1>
   <p class="page-lead">
-    Ozz is a small PHP micro framework with the pieces most applications need already
-    included: routing, views, authentication, forms, uploads, migrations and a
-    schema-driven CMS.
+    Ozz is a lightweight PHP micro framework with a compact core and the pieces most
+    applications need already included: routing, views, authentication, forms, uploads,
+    migrations and a schema-driven CMS.
   </p>
 
   <h2>What Ozz is</h2>
@@ -34,9 +34,11 @@
 
   <div class="callout callout--tip">
     <p>
-      <strong>One codebase, two guides.</strong> The <a href="introduction.html">Framework</a>
+      <strong>One codebase, three guides.</strong> The <a href="introduction.html">Framework</a>
       guide covers the application layer. The <a href="../cms/introduction.html">CMS</a>
-      guide covers the optional content layer that is scaffolded with <code>php ozz c:cms</code>.
+      guide covers the optional content layer scaffolded with <code>php ozz c:cms</code>.
+      The <a href="../javascript/introduction.html">JavaScript</a> guide covers browser-side
+      repeaters, filters, conditional fields and validation.
     </p>
   </div>
 
@@ -150,12 +152,31 @@ Router::get('/hello/{name}', function (Request $request) {
     </a>
   </div>
 
+  <h2>Built to grow</h2>
+  <p>
+    Ozz is small by design, not by limitation. The core stays compact because it avoids
+    layers you do not need, while the application stack covers what large projects depend
+    on: routing and middleware, authentication and roles, database access and migrations,
+    file storage, caching, validation and a schema-driven CMS.
+  </p>
+  <p>
+    You can begin with a single route and a handful of views, then split route files, add
+    modules, introduce services and grow the data model without changing frameworks. The
+    same structure works for a focused marketing site, an API-driven product and a
+    large content platform with multiple roles and a busy editorial team.
+  </p>
+
   <h2>Who it is for</h2>
   <p>
-    Ozz suits small and medium sites, internal tools, prototypes and content-driven
-    projects where a full-stack framework would be more ceremony than value. It is a
-    good fit if you know PHP, like explicit code, and want a CMS you can shape with
-    your own components instead of fighting a page builder.
+    Ozz fits teams that want a compact, readable codebase without giving up the capabilities
+    of a full application framework. It is a strong choice when you know PHP, prefer
+    explicit code, and want a CMS you can shape with your own components instead of
+    fighting a page builder.
+  </p>
+  <p>
+    Because the framework does not impose a heavy abstraction layer, the same patterns
+    remain manageable as the codebase and team grow. Keep the parts you need, replace the
+    parts you do not, and scale the application independently of the core.
   </p>
 
   <h2>Next steps</h2>
