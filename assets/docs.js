@@ -257,7 +257,7 @@
         </div>
         <div class="sidebar__footer">
           <span>Ozz ${esc(setData.label)}</span>
-          <a href="https://github.com/i360ss/ozz-doc" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://github.com/i360ss/ozz-framework" target="_blank" rel="noopener">GitHub</a>
         </div>
       </aside>
       <div class="main">
@@ -277,7 +277,7 @@
               <kbd>⌘K</kbd>
             </button>
             <button type="button" class="icon-btn" data-theme-toggle aria-label="Toggle theme">${themeIcon()}</button>
-            <a class="icon-btn" href="https://github.com/i360ss/ozz-doc" target="_blank" rel="noopener" aria-label="GitHub repository">${icons.github}</a>
+            <a class="icon-btn" href="https://github.com/i360ss/ozz-framework" target="_blank" rel="noopener" aria-label="GitHub repository">${icons.github}</a>
           </div>
         </header>
         <div class="content-wrap">
@@ -402,7 +402,6 @@
     ${next ? `<a class="page-nav page-nav--next" href="${link(next.path)}"><span>Next</span><strong>${esc(next.title)}</strong></a>` : '<span></span>'}
     <div class="doc-meta">
       <span>Last updated December 2026</span>
-      <a href="https://github.com/i360ss/ozz-doc" target="_blank" rel="noopener">Edit on GitHub</a>
     </div>`;
 
   /* ---------- Theme, nav and set switching ---------- */
