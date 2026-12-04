@@ -3,7 +3,6 @@ class OzzUpdater {
   use \Ozz\Core\system\log\Ozz_log_data;
 
   protected $package = 'ozz/core';
-  protected $composer = BASE_DIR.'composer.phar';
   protected $logs = [];
 
   protected function log($message, $type = 'info') {
@@ -14,6 +13,41 @@ class OzzUpdater {
     ];
     $color = $colors[$type] ?? '#000';
     $this->logs[] = "<div style='color:{$color};font-family:monospace'>{$message}</div>";
+  }
+
+
+  private function getSafeTempDir(): string {
+    $candidates = [
+      rtrim(BASE_DIR, '/\\') . '/storage/cache',
+      rtrim(sys_get_temp_dir(), '/\\'),
+    ];
+
+    foreach ($candidates as $dir) {
+      if ($dir === '') continue;
+      if (!is_dir($dir)) {
+        @mkdir($dir, 0755, true);
+      }
+      if (is_dir($dir) && is_writable($dir)) {
+        return $dir;
+      }
+    }
+
+    throw new RuntimeException('No writable temporary directory available.');
+  }
+
+
+  // Get temp composer
+  private function getComposerPhar() {
+    $pharFile = $this->getSafeTempDir() . '/ozz-composer.phar';
+
+    if (!is_file($pharFile)) {
+      $pharData = @file_get_contents('https://getcomposer.org/composer.phar');
+      if ($pharData === false || file_put_contents($pharFile, $pharData) === false) {
+        throw new Exception("Unable to download composer.phar");
+      }
+    }
+
+    return $pharFile;
   }
 
 
@@ -126,12 +160,13 @@ class OzzUpdater {
     ini_set('max_execution_time', 0);
     chdir(realpath(BASE_DIR)); // Move to root
 
+    $composerPhar = $this->getComposerPhar();
     $cmd = 'php '
-      . escapeshellarg($this->composer)
+      . escapeshellarg($composerPhar)
       . ' update '
       . escapeshellarg($this->package)
       . ' --with-dependencies 2>&1';
-    exec('php '.escapeshellarg($this->composer).' clear-cache');
+    exec('php '.escapeshellarg($composerPhar).' clear-cache');
     exec($cmd, $output, $result);
 
     foreach ($output as $line) {
@@ -143,6 +178,10 @@ class OzzUpdater {
     }
 
     $this->log("Composer update finished ✓", "success");
+
+    if (file_exists($composerPhar)) {
+      unlink($composerPhar);
+    }
   }
 
 
