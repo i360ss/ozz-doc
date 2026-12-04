@@ -1,0 +1,56 @@
+<?php
+/**
+ * View Name: taxonomies
+ * Path: view/admin/taxonomies
+ * @param array $data arguments passed from controller or route
+ */
+?>
+{{ title        = "Taxonomies" }}
+{{ body_class   = "view-taxonomies" }}
+
+{{ content }}
+<section>
+  <div class="container">
+    <h1 class="heading">Taxonomies</h1>
+
+    <div class="listing-s1 taxonomy-listing">
+      <div class="listing-s1__top-bar">
+        <div class="align-left cl cl-6">
+          <span>Total Taxonomies: <strong><?=count($taxonomies)?></strong></span>
+        </div>
+        <div class="align-right cl cl-6">
+          <a href="<?=ADMIN_PATH?>/taxonomy/create" class="button green small">Create Taxonomy</a>
+        </div>
+      </div>
+
+      <table>
+        <tr>
+          <th>Title</th>
+          <th>Slug</th>
+          <th>Terms</th>
+          <th></th>
+        </tr>
+        <?php foreach ($taxonomies as $taxonomy) : ?>
+          <tr>
+            <td class="link-wrap">
+              <a href="<?=ADMIN_PATH?>/taxonomy/<?=esc_url($taxonomy['slug'])?>">
+                <span class="listing-s1__title"><?=esc($taxonomy['name'])?></span>
+              </a>
+            </td>
+            <td><span class="slug"><?=$taxonomy['slug']?></span></td>
+            <td><?=count($taxonomy['terms'])?></td>
+            <td class="align-right actions">
+              <a href="<?=ADMIN_PATH?>/taxonomy/edit/<?=$taxonomy['id']?>">
+                <span class="icon-button edit" title="Edit"></span>
+              </a>
+              <span class="icon-button delete delete taxonomy-listing__delete"
+                title="Delete"
+                data-taxonomy-id="<?=$taxonomy['id']?>"></span>
+            </td>
+          </tr>
+        <?php endforeach; ?>
+      </table>
+    </div>
+  </div>
+</section>
+{{ content-end }}

@@ -1,0 +1,16 @@
+<?php
+/**
+ * View Name: cms-page
+ * Path: view/cms-page
+ * @param array $data arguments passed from controller or route
+ */
+$data['context'] = $context;
+?>
+{{ title        = page.title }}
+{{ keywords     = page.content.meta_keywords" }}
+{{ description  = page.content.meta_description }}
+{{ body_class   = "view-cms-page" }}
+
+{{ content }}
+  <?php render_blocks($page['blocks'], $data); ?>
+{{ content-end }}

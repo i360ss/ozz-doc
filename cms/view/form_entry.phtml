@@ -1,0 +1,195 @@
+<?php
+/**
+ * View Name: form_entry
+ * Path: view/admin/form_entry
+ * @param array $data arguments passed from controller or route
+ */
+
+$agentInfo = json_decode($entry['user_agent'], true);
+unset($agentInfo['all']);
+
+// Get field label by name
+$GLOBALS['fields'] = $data['form']['fields'];
+function getFieldLabelByName($name) {
+  global $fields;
+  $i = array_search($name, array_column($fields, 'name'));
+  return ($i !== false && isset($fields[$i]['label'])) ? $fields[$i]['label'] : ucfirst(str_replace('-', ' ', $name));
+}
+
+?>
+{{ title        = "Form entry" }}
+{{ body_class   = "view-form-entry" }}
+
+{{ content }}
+  <section>
+    <div class="container">
+      <div class="heading breadcrumb">
+        <span><a href="<?=ADMIN_PATH?>/forms">Forms</a></span>
+        <span><a href="<?=ADMIN_PATH?>/forms/<?=esc($form['name'])?>"><?=esc($form['label'])?></a></span>
+        <span><a href="<?=ADMIN_PATH?>/forms/<?=esc($form['name'])?>/entries">Entries</a></span>
+        <span>ID: <?=$entry['id']?></span>
+      </div>
+
+      <h1><?=$form['label']?></h1>
+
+      <div class="row">
+        <div class="col col-9">
+          <div class="ozz-widget entry-data">
+            <div class="header">
+              <h2 class="ozz-widget__heading">Entry Data</h2>
+              <span>
+                <a href="<?=ADMIN_PATH?>/forms/edit/<?=esc_url($entry['name'])?>/<?=esc_url($entry['id'])?>" class="button blue small">Edit</a>
+              </span>
+            </div>
+
+            <?php foreach ($entry['fields'] as $key => $field) : ?>
+              <div class="ozz-widget__item-raw">
+                <label><?=getFieldLabelByName($key)?></label>
+                <span class="value">
+                  <?php
+                    if(is_string($field)) {
+                      echo esc($field);
+                    } elseif(is_array($field)) {
+                      echo json_dump(json_encode($field), false);
+                    } else {
+                      echo esc(strval($field));
+                    }
+                  ?>
+                </span>
+              </div>
+            <?php endforeach; ?>
+          </div>
+        </div>
+
+        <div class="col col-3">
+          <div class="post-edit-view__widget info">
+            <h2 class="ozz-widget__heading">Status</h2>
+            <?php _create_form([
+              'action' => ADMIN_PATH.'/forms/update_entry_status',
+              'class' => 'ozz-fm update-status',
+              'method' => 'post',
+              'field_options' => [
+                'wrapper' => '<div class="ozz-fm__field">##</div>'
+              ],
+              'fields' => [
+                [
+                  'name' => 'status',
+                  'type' => 'select',
+                  'options' => $form['entry-status'],
+                  'selected' => $entry['status']
+                ],
+                [
+                  'name' => 'entry-id',
+                  'type' => 'hidden',
+                  'value' => $entry['id']
+                ],
+                [
+                  'name' => 'submit',
+                  'type' => 'submit',
+                  'value' => 'Update',
+                  'class' => 'button small green'
+                ]
+              ]
+            ]); ?>
+          </div><br>
+
+          <?php if ($entry['user']) : ?>
+          <div class="post-edit-view__widget info">
+            <h2 class="ozz-widget__heading">User Info</h2>
+            <div class="item user-thumbnail">
+              <?php if (!empty($entry['user']['avatar'])) : ?>
+                <img src="<?=$entry['user']['avatar']?>" alt="Avatar">
+              <?php else: ?>
+                <img src="<?=get_gravatar($entry['user']['email'], 80);?>" alt="Avatar">
+              <?php endif; ?>
+            </div>
+            <div class="item">
+              <strong>Username:</strong> <?=$entry['user']['username']?>
+            </div>
+            <div class="item">
+              <strong>Name:</strong> <?=$entry['user']['first_name'].' '.$entry['user']['last_name']?>
+            </div>
+            <div class="item">
+              <strong>Email:</strong> <?=$entry['user']['email']?>
+            </div>
+            <div class="item">
+              <strong>User Role:</strong> <?=$entry['user']['role']?>
+            </div>
+            <div class="item">
+              <strong>Account Status:</strong> <?=$entry['user']['status']?>
+            </div>
+          </div><br>
+          <?php endif; ?>
+
+          <?php if (!is_null($entry['update_info']) && $entry['update_info'] !== '') : ?>
+          <div class="post-edit-view__widget info">
+            <h2 class="ozz-widget__heading">Last Update Info</h2>
+            <?php $last_update_info = json_decode($entry['update_info'], true); ?>
+            <div class="item">
+              <strong>IP </strong><?=$last_update_info['ip']?>
+            </div>
+            <div class="item">
+              <strong>Updated at </strong><?=ozz_format_date($entry['updated'])?>
+            </div>
+            <?php foreach (json_decode($last_update_info['agent']) as $key => $value) : ?>
+              <?php if ($key !== 'all') : ?>
+                <div class="item">
+                  <strong><?=ucfirst(str_replace('_', ' ', $key))?> </strong>
+                  <span><?=$value?></span>
+                </div>
+              <?php endif;?>
+            <?php endforeach; ?>
+          </div><br>
+          <?php endif; ?>
+
+          <div class="post-edit-view__widget info">
+            <h2 class="ozz-widget__heading">User Agent Details</h2>
+            <div class="item">
+              <strong>IP </strong><?=$entry['ip']?>
+            </div>
+            <div class="item">
+              <strong>Created at </strong><?=ozz_format_date($entry['created'])?>
+            </div>
+            <?php foreach ($agentInfo as $key => $value) : ?>
+              <div class="item">
+                <strong><?=ucfirst(str_replace('_', ' ', $key))?> </strong>
+                <span><?=$value?></span>
+              </div>
+            <?php endforeach; ?>
+          </div><br>
+
+          <div class="post-edit-view__widget delete-entry">
+            <h2 class="ozz-widget__heading">Delete Entry</h2>
+            <?php _create_form([
+              'action' => ADMIN_PATH.'/forms/delete_entry',
+              'class' => 'ozz-fm delete-entry',
+              'method' => 'post',
+              'field_options' => [
+                'wrapper' => '<div class="ozz-fm__field">##</div>'
+              ],
+              'fields' => [
+                [
+                  'name' => 'entry-id',
+                  'type' => 'hidden',
+                  'value' => $entry['id']
+                ],
+                [
+                  'name' => 'form-name',
+                  'type' => 'hidden',
+                  'value' => $form['name']
+                ],
+                [
+                  'note' => 'Deleted entries cannot be recovered and will be permanently removed from the database.<br><br>',
+                  'name' => 'submit_btn',
+                  'type' => 'submit',
+                  'value' => 'Delete Entry',
+                  'class' => 'button small danger'
+                ],
+              ]
+            ]); ?>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+{{ content-end }}

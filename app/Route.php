@@ -31,3 +31,27 @@ Router::get('/', function(){
 Router::get('/api', function(){
   return json( [ 'name' => 'John Doe', 'age' => 26 ] );
 });
+
+// Default auth routes
+use App\controller\AuthController;
+
+Router::get(AUTH_PATHS['verify_account'].'/{token}', [AuthController::class, 'verifyUserAccount']);
+
+Router::get(AUTH_PATHS['reset_password'].'/{token}', [AuthController::class, 'resetPassword']);
+
+Router::get(AUTH_PATHS['logout'], fn() => Auth::logout());
+
+Router::getGroup(['auth'], null, [
+  AUTH_PATHS['login']    => fn() => view('auth/login'),
+  AUTH_PATHS['signup']   => fn() => view('auth/sign-up'),
+  AUTH_PATHS['forgot_password'] => fn() => view('auth/forgot-password'),
+  '/admin' => fn() => view('auth/admin', Auth::info())
+]);
+
+Router::postGroup(['auth'], [
+  AUTH_PATHS['login']           => [AuthController::class, 'loginUser'],
+  AUTH_PATHS['signup']          => [AuthController::class, 'registerUser'],
+  AUTH_PATHS['forgot_password'] => [AuthController::class, 'passwordResetRequest'],
+  AUTH_PATHS['reset_password']  => [AuthController::class, 'updateNewPassword'],
+]);
+

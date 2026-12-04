@@ -1,0 +1,30 @@
+<?php
+/**
+ * Component Name: submenu
+ * Path: view/components/submenu
+ * @param array $args Given arguments on component call
+ */
+?>
+
+<ul>
+  <label>
+    <span><?=esc($title)?></span>
+    <a href="<?=ADMIN_PATH.'/'.esc_url($slug)?>">
+      <span class="button mini">All</span>
+    </a>
+  </label>
+  <?php foreach ($items as $key => $item) :
+    $url_3 = $url_parts[3] ?? false;
+    $new_count = (isset($new_items[$key]) && $new_items[$key] !== false)
+      ? '<span class="new-count" title="'.$new_items[$key]['count'].' New entries">'.$new_items[$key]['count'].'</span>'
+      : '';
+    $entries = ($slug == 'forms') ? '/entries' : '';
+  ?>
+    <li <?=(isset($url_3) && $url_3 == $key) ?'class="active"' : ''?>>
+      <a href="<?=ADMIN_PATH.'/'.$slug.'/'.$key.$entries?>">
+        <?= esc(ucfirst(($item['label'] ?? $item['name']))) ?>
+        <?=$new_count?>
+      </a>
+    </li>
+  <?php endforeach; ?>
+</ul>

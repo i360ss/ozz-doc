@@ -18,5 +18,5 @@ $route_middleware = [
   /**
    * Uncomment below middleware (AdminAccessMiddleware) if you using Ozz CMS
    */
-  // 'admin_access' => App\middleware\AdminAccessMiddleware::class,
+  'admin_access' => App\middleware\AdminAccessMiddleware::class,
 ];

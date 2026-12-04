@@ -1,0 +1,95 @@
+<?php
+/**
+ * View Name: taxonomy
+ * Path: view/admin/taxonomy
+ * @param array $data arguments passed from controller or route
+ */
+
+$page_title = 'Taxonomy | '.($taxonomy['name'] ?? 'Not found');
+?>
+{{ title        = page_title }}
+{{ body_class   = "view-taxonomy" }}
+
+{{ content }}
+  <section>
+    <div class="container">
+      <?php if (!empty($taxonomy)) : ?>
+        <div class="heading breadcrumb">
+          <span><a href="<?=ADMIN_PATH?>/taxonomy">Taxonomies</a></span>
+          <span><a href="#"><?=esc($taxonomy['name'])?></a></span>
+        </div>
+
+        <h1 class="heading cl cl-6"><?=esc($taxonomy['name'])?></h1>
+        <div class="cl cl-6 align-right">
+          <a href="<?=ADMIN_PATH?>/taxonomy/edit/<?=$taxonomy['id']?>" class="button small green">Edit Taxonomy</a>
+        </div>
+
+        <div class="ozz-widget">
+          <div class="ozz-widget__item-raw no-border">
+            <?php _create_form([
+              'action' => ADMIN_PATH.'/taxonomy/create-term',
+              'method' => 'post',
+              'class' => 'ozz-fm',
+              'field_options' => [
+                'wrapper' => '<div class="ozz-fm__field">##</div>',
+              ],
+              'fields' => [
+                [
+                  'name' => 'name',
+                  'type' => 'text',
+                  'label' => 'Title',
+                  'wrapper_class' => 'cl cl-6',
+                ],
+                [
+                  'name' => 'slug',
+                  'type' => 'text',
+                  'label' => 'Slug',
+                  'wrapper_class' => 'cl cl-6',
+                ],
+                [
+                  'name' => 'taxonomy_id',
+                  'type' => 'hidden',
+                  'value' => $taxonomy['id'],
+                  'wrapper' => false,
+                ],
+                [
+                  'name' => 'submit',
+                  'type' => 'submit',
+                  'value' => isset($taxonomy['singular_name']) ? '+ Add '.esc($taxonomy['singular_name']) : '+ Add Term',
+                  'class' => 'button small green',
+                ]
+              ]
+            ])?>
+          </div>
+        </div><br>
+
+        <?php if (isset($taxonomy['terms'])) : ?>
+          <table class="ozz-table terms-table">
+            <tr>
+              <th>Title</th>
+              <th>Slug</th>
+              <th></th>
+            </tr>
+            <?php foreach ($taxonomy['terms'] as $term) : ?>
+            <tr>
+              <input type="hidden" value="<?=$term['id']?>" name="term-id">
+              <td><input type="text" name="term-name" value="<?=$term['name']?>"></td>
+              <td><input type="text" name="term-slug" value="<?=$term['slug']?>"></td>
+              <td class="terms-table__actions">
+                <span class="icon-button save terms-table__edit-term" title="Save"></span>
+                <span class="icon-button delete terms-table__delete-term" title="Delete"></span>
+              </td>
+            </tr>
+            <?php endforeach; ?>
+          </table>
+        <?php endif; ?>
+
+      <?php else : ?>
+        <h1 class="heading">Taxonomy</h1>
+        <div class="listing-s2__empty">
+          <p>Invalid taxonomy</p>
+        </div>
+      <?php endif; ?>
+    </div>
+  </section>
+{{ content-end }}
